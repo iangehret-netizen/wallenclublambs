@@ -194,17 +194,42 @@
   }
 
   // ---------- Section builders (data only, no drawing) ----------
+  function goalsText(e) {
+    return (e.goals || []).filter(function (g) { return g && String(g.text || "").trim(); })
+      .map(function (g) { return (g.done ? "[x] " : "[ ] ") + g.text + (g.show ? " (" + g.show + ")" : ""); }).join("\n");
+  }
+  function exerciseRows(d, sheep) {
+    var all = {}; try { all = JSON.parse(localStorage.getItem("wcl:sheepwrld:exercise") || "{}") || {}; } catch (e) {}
+    var y = all[d.year] || {}, rows = [];
+    sheep.forEach(function (s) {
+      (y[s.id] || []).slice().sort(function (a, b) { return (a.date || "").localeCompare(b.date || ""); }).forEach(function (u) {
+        (u.lines || []).forEach(function (l) {
+          var amt = [l.minutes ? l.minutes + " min" : "", l.reps ? l.reps + " reps/laps" : "", l.speed ? l.speed + " mph" : "", l.incline ? l.incline + "% incline" : ""].filter(Boolean).join(", ");
+          var fq = [l.perDay ? l.perDay + "x a day" : "", l.perWeek ? l.perWeek + " days a week" : "", (l.days || []).join(" "), l.ampm || ""].filter(Boolean).join(", ");
+          rows.push([s.name, fmtFull(u.date), l.type, amt, fq, u.notes || ""]);
+        });
+      });
+    });
+    return rows;
+  }
   function showLambSections(d) {
     var sheep = d.sheep || [], out = [];
     var fall = /fall/i.test(d.year || "");
     out.push({
       type: "table", name: "Showmen", title: str(d.year) + " Showmen",
-      widths: [100, 50, 70, 60, 75, 85, 50],
-      headers: ["Name", "4H Age", "County", "# of Sheep", "Target Show", "Target Show Date", fall ? "NAILE?" : "OSF?"],
+      widths: [85, 38, 58, 48, 66, 70, 40, 135],
+      headers: ["Name", "4H Age", "County", "# of Sheep", "Target Show", "Target Show Date", fall ? "NAILE?" : "OSF?", "Goals"],
       rows: (d.exhibitors || []).map(function (e) {
         var n = e.numSheep;
         if (n === "" || n == null) n = sheep.filter(function (s) { return s.showman && s.showman === e.name; }).length || "";
-        return [e.name, e.age, e.county, n, e.targetShow, fmtFull(e.targetShowDate), e.osf ? "X" : ""];
+        return [e.name, e.age, e.county, n, e.targetShow, fmtFull(e.targetShowDate), e.osf ? "X" : "", goalsText(e)];
+      }),
+      // Excel also gets the private exhibitor notes (owner's export only)
+      xHeaders: ["Name", "4H Age", "County", "# of Sheep", "Target Show", "Target Show Date", fall ? "NAILE?" : "OSF?", "Goals", "Notes"],
+      xRows: (d.exhibitors || []).map(function (e) {
+        var n = e.numSheep;
+        if (n === "" || n == null) n = sheep.filter(function (s) { return s.showman && s.showman === e.name; }).length || "";
+        return [e.name, e.age, e.county, n, e.targetShow, fmtFull(e.targetShowDate), e.osf ? "X" : "", goalsText(e), e.notes || ""];
       }),
       fs: 8, minRh: 30, headerH: 18, boldCols: [0]
     });
@@ -274,6 +299,8 @@
       });
     });
     out.push({ type: "table", name: "Feed Log", pdf: false, headers: ["Sheep", "Date", "Type", "Product", "Amount"], widths: [100, 70, 80, 150, 140], rows: feed });
+    var exr = exerciseRows(d, sheep);
+    out.push({ type: "table", key: "exercise", name: "Exercise", title: "Exercise Programs", headers: ["Sheep", "Since", "Exercise", "Amount", "How Often", "Notes"], widths: [80, 55, 80, 110, 120, 95], rows: exr, fs: 7, minRh: 18, headerH: 15, boldCols: [0] });
     var hl = [];
     sheep.forEach(function (s) {
       ((d.health || {})[s.id] || []).forEach(function (rt) {

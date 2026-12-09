@@ -102,7 +102,7 @@ var DEF={'EWE':['EWE','BRED','BUCK','EXP. LAMBING','EXP. KIDDING'],'DOE':['DOE',
 function heads(t){return [].map.call(t.querySelectorAll('thead th'),function(h){return (h.getAttribute('data-h')||(h.innerText||'').trim().toUpperCase())})}
 function key(hs){return 'wcl:phonecols:'+hs.filter(function(h){return h}).join('|')}
 function getShow(hs){var k=key(hs),v=null;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}if(v&&v.length)return v;var f=hs.filter(function(h){return h})[0];return DEF[f]||null}
-function apply(t){var ths=t.querySelectorAll('thead th');[].forEach.call(ths,function(h){if(!h.hasAttribute('data-h'))h.setAttribute('data-h',(h.innerText||'').trim().toUpperCase())});
+function apply(t){if(window.gscFL){var ths0=t.querySelectorAll('thead th');[].forEach.call(ths0,function(h){h.classList.remove('gx-ph')});t.querySelectorAll('tbody td.gx-ph').forEach(function(td){td.classList.remove('gx-ph')});var l0=ths0[ths0.length-1];if(l0)l0.classList.add('gx-colbtn');return}var ths=t.querySelectorAll('thead th');[].forEach.call(ths,function(h){if(!h.hasAttribute('data-h'))h.setAttribute('data-h',(h.innerText||'').trim().toUpperCase())});
   var hs=heads(t);var show=getShow(hs);
   var hide=hs.map(function(h,i){return !!(show&&h&&show.indexOf(h)<0&&i>0)});
   [].forEach.call(ths,function(h,i){h.classList.toggle('gx-ph',hide[i])});
@@ -131,7 +131,7 @@ function openPicker(t){closeSheet();var hs=heads(t);var k=key(hs);var cur=getSho
     var pick=[];s.querySelectorAll('input[data-c]').forEach(function(c){if(c.checked)pick.push(c.getAttribute('data-c'))});
     try{localStorage.setItem(k,JSON.stringify(pick))}catch(e){}closeSheet();all()});
   document.body.appendChild(bd);document.body.appendChild(s);sheet=s}
-document.addEventListener('click',function(e){if(!PHONE.matches)return;var th=e.target.closest&&e.target.closest('.gx-body table thead th.gx-colbtn');if(!th)return;e.preventDefault();e.stopPropagation();openPicker(th.closest('table'))},true);
+document.addEventListener('click',function(e){if(!PHONE.matches)return;var th=e.target.closest&&e.target.closest('.gx-body table thead th.gx-colbtn');if(!th)return;if(th.closest('table[data-v90g]'))return;e.preventDefault();e.stopPropagation();openPicker(th.closest('table'))},true);
 })();
   </script>
   <!-- v75: on phones, each row's buttons fold into one "Options" pill with a drop-down menu -->
@@ -225,7 +225,9 @@ addEventListener('scroll',function(){if(menu&&!menu.classList.contains('gx-opts-
   </script>
   <script src="./firebase-vendor.js"></script>
   <script src="./sync.js"></script>
-  <script src="./bundle.js"></script>
+  <script src="./additions.js"></script>
+  <script src="./v90.js"></script>
+    <script src="./bundle.js"></script>
   <script>
     // Registers the service worker so the app shell (HTML/CSS/JS/icons) is cached
     // and keeps working with no internet connection after the first successful load.

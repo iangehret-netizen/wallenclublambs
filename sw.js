@@ -1,10 +1,12 @@
 const CACHE_PREFIX = "wallen-app-";
-const CACHE_NAME = CACHE_PREFIX + "v27";
+const CACHE_NAME = CACHE_PREFIX + "v28";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./bundle.js",
   "./firebase-vendor.js",
+  "./additions.js",
+  "./v90.js",
   "./sync.js",
   "./jspdf.umd.min.js",
   "./pdfpacket.js",
