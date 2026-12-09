@@ -369,7 +369,7 @@
           h("thead", null, h("tr", null, ["Lamb", "Daily feed", "Program", "Changed"].map(function (x) { return h("th", { key: x, style: th }, x); }))),
           h("tbody", null, sheep.map(function (s) {
             var u = exCurrentFeed(feedLog[s.id], we), pu = exCurrentFeed(feedLog[s.id], pwe), d = feedDaily(u), pd = feedDaily(pu);
-            var prog = u ? (u.lines || []).map(function (l) { return l.product || l.type; }).filter(Boolean).join(", ") : "Not set";
+            var prog = u ? (u.lines || []).map(function (l) { return (l.product && window.gscFeedShort ? window.gscFeedShort(l.product) : l.product) || l.type; }).filter(Boolean).join(", ") : "Not set";
             var ch = u && u.date >= ws && u.date <= we;
             return h("tr", { key: s.id, "data-gsc-noview": "1" }, h("td", { style: td_ }, s.name || "Unnamed"), h("td", { style: td_ }, d == null ? "—" : f2(d) + " lbs" + arrow(d, pd)), h("td", { style: Object.assign({}, td_, { fontSize: 12 }) }, prog), h("td", { style: td_ }, ch ? "Yes, " + fmtShort(u.date) : ""));
           })))),
@@ -1004,7 +1004,7 @@
       var w = sortedW2((d.weights || {})[s.id]);
       out.push("Weights: " + (w.length ? w.length + " (last " + w[w.length - 1].weight + " lbs on " + fmt(w[w.length - 1].date) + ")" : "none"));
       var fl = ((d.feedLog || {})[s.id] || []).slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
-      out.push("Feed: " + (fl.length ? (fl[0].lines || []).map(function (l) { return l.product || l.type; }).join(", ") + " (since " + fmt(fl[0].date) + ")" : "not set"));
+      out.push("Feed: " + (fl.length ? (fl[0].lines || []).map(function (l) { return (l.product && window.gscFeedShort ? window.gscFeedShort(l.product) : l.product) || l.type; }).join(", ") + " (since " + fmt(fl[0].date) + ")" : "not set"));
       var hr = ((d.records || {})[s.id] || []);
       out.push("Health records: " + hr.length);
       var rs = (d.showResults || []).filter(function (r) { return r.sheepId === s.id; });

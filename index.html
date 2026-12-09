@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>Wallen Club Lambs</title>
 
   <!-- iPhone / iOS home screen icon + full-screen app behavior -->
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Wallen Club Lambs" />
   <meta name="theme-color" content="#0F1115" />
 
@@ -52,6 +52,22 @@
       .gx-body .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 12px !important; }
       .gx-body .pb-16 { padding-bottom: 24px !important; }
     }
+  </style>
+  <!-- v92: phone fixes - page never scrolls sideways, iPhone date boxes stay in their column -->
+  <style id="gx-v91-fit">
+    html, body { overflow-x: clip; max-width: 100%; }
+    #root { overflow-x: clip; }
+    input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+      -webkit-appearance: none; appearance: none; min-width: 0 !important; max-width: 100% !important;
+      box-sizing: border-box; display: block; min-height: 34px; line-height: 1.25; text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    .gx-body .grid > * { min-width: 0; }
+    /* v92: app runs up under the clock/battery: dark top, no white haze */
+    html, body { background: #1B1B1B; }
+    .gx-hdr { padding-top: calc(24px + env(safe-area-inset-top)) !important; }
+    @media (max-width: 767px) { .gx-hdr { padding-top: calc(12px + env(safe-area-inset-top)) !important; } }
+    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #1B1B1B; z-index: 9990; pointer-events: none; }
   </style>
   <style id="gx-theme-vars">:root{--gx-acc:#1C3F99;--gx-acc2:#C3C9D3;--gx-ink:#0F1115;--gx-tint:#E8ECF5;--gx-btnfg:#FFFFFF}</style>
   <!-- v77: phone tables fit the screen (pick columns + auto-shrink text), never run off the page -->

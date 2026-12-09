@@ -1,4 +1,4 @@
-// v90 (Dec 9, 2026)
+// v90 (Dec 9, 2026) · v92 phone fixes
 // Loaded after additions.js, before bundle.js. Readable on purpose.
 //
 //   1. Field layout: Settings → Tabs, Columns & Layout gets one card per tab. Each card holds
@@ -23,6 +23,7 @@
     try { localStorage.setItem(LS + k, s); } catch (e) {}
     try { if (window.storage && window.storage.set) window.storage.set(k, s); } catch (e) {}
   }
+  function fsn(p) { return p && window.gscFeedShort ? window.gscFeedShort(p) : p; }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function today() { return iso(new Date()); }
@@ -615,7 +616,7 @@
     var rec = w.slice(-3), a = rec[0], b = rec[rec.length - 1], dd = daysBetween(a.date, b.date);
     return dd ? (num(b.weight) - num(a.weight)) / dd : null;
   }
-  function feedLinesText(u) { return (u && u.lines || []).map(function (l) { return (l.product || l.type) + (feedAmt(l) ? " " + feedAmt(l) : ""); }).join(" · "); }
+  function feedLinesText(u) { return (u && u.lines || []).map(function (l) { return (fsn(l.product) || l.type) + (feedAmt(l) ? " " + feedAmt(l) : ""); }).join(" · "); }
   function showName(r, shows) { var s = shows[r.showId]; return r.showName || (s && s.name) || "Show"; }
 
   function recentFolds(d, s) {
@@ -628,7 +629,7 @@
     out.push(foldRow("Feed", L.fl ? feedLinesText(L.fl) : "Not set", function (b) {
       if (!L.fl) { b.textContent = "No feed program yet."; return; }
       b.appendChild(el("div", "font-size:12px;color:" + SOFT + ";margin-bottom:4px;", "Since " + esc(fmt(L.fl.date))));
-      b.appendChild(listRows((L.fl.lines || []).map(function (l) { return [l.type || "", l.product || "", feedAmt(l)]; })));
+      b.appendChild(listRows((L.fl.lines || []).map(function (l) { return [l.type || "", fsn(l.product) || "", feedAmt(l)]; })));
     }));
     out.push(foldRow("Result", L.lr ? showName(L.lr, L.shows) + " — " + (L.lr.placing || "?") : "None yet", function (b) {
       if (!L.lr) { b.textContent = "No show results yet."; return; }
@@ -704,9 +705,9 @@
   function programTable(u, fmtLine) {
     var t = el("div", "");
     (u.lines || []).forEach(function (l) {
-      var r = el("div", "display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #E4E8EF;");
+      var r = el("div", "display:flex;gap:10px;align-items:flex-end;padding:6px 0;border-bottom:1px solid #E4E8EF;");
       var p = fmtLine(l);
-      r.appendChild(el("div", "flex:1;min-width:0;", '<span style="' + LBL + 'margin-right:6px">' + esc(l.type || "") + "</span>" + esc(p[0])));
+      r.appendChild(el("div", "flex:1;min-width:0;", (l.type ? '<div style="' + LBL + 'margin-bottom:1px">' + esc(l.type) + "</div>" : "") + '<div style="overflow-wrap:anywhere">' + esc(p[0]) + "</div>"));
       r.appendChild(el("div", "flex:0 0 auto;font-weight:700;", esc(p[1])));
       t.appendChild(r);
     });
@@ -736,7 +737,7 @@
     if (l.ampm) f.push(l.ampm === "Both" ? "AM & PM" : l.ampm);
     return [[l.name || "", f.join(" · ")].filter(Boolean).join(" — "), a.join(" · ")];
   }
-  function popFeeds(s, d) { return programPop(s, (d.feedLog || {})[s.id], "Feed", function (l) { return [l.product || "", feedAmt(l)]; }); }
+  function popFeeds(s, d) { return programPop(s, (d.feedLog || {})[s.id], "Feed", function (l) { return [fsn(l.product) || "", feedAmt(l)]; }); }
   function popExercise(s) {
     var all = lsGet("sheepwrld:exercise") || {}, list = ((all[curYear()] || {})[s.id]) || [];
     return programPop(s, list, "Exercise", exAmt);
@@ -1091,6 +1092,7 @@
     }
     // short product name for the small cards ("Formula Of Champions – X-Factor Show Lamb Feed" → "X-Factor")
     function abbr(p) {
+      if (p && window.gscFeedShort) return window.gscFeedShort(p);
       p = String(p || "");
       var parts = p.split(/\s+[–-]\s+/); if (parts.length > 1) p = parts[parts.length - 1];
       return p.replace(/\s*Show Lamb Feed$/i, "").trim();

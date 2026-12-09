@@ -293,7 +293,7 @@
     sheep.forEach(function (s) {
       ((d.feed || {})[s.id] || []).forEach(function (rt) {
         (rt.lines || []).forEach(function (l) {
-          feed.push([s.name, fmtFull(rt.date), l.type, l.product,
+          feed.push([s.name, fmtFull(rt.date), l.type, (l.product && window.gscFeedShort ? window.gscFeedShort(l.product) : l.product),
             l.type === "Feed" ? (l.lbs || 0) + " lbs " + (l.oz || 0) + " oz" : l.type === "Supplement" ? (l.amt || 0) + " oz" : l.type === "Drench" ? (l.amt || 0) + " cc" : (l.amt || 0) + " handfuls"]);
         });
       });

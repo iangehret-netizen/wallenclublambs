@@ -89,7 +89,7 @@
     var pill = document.createElement("div");
     pill.id = "gsc-sync-pill";
     pill.style.cssText =
-      "position:fixed;bottom:10px;right:10px;z-index:9998;font-size:11px;" +
+      "position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:10px;z-index:9998;font-size:11px;" +
       "padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;" +
       "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;" +
       "pointer-events:none;transition:opacity .3s;opacity:.9;letter-spacing:.2px;";
@@ -109,6 +109,10 @@
     var m = map[state] || map.offline;
     pillEl.textContent = m[0];
     pillEl.style.background = m[1];
+    // v92: "Synced" shows briefly then fades so it never sits on top of buttons
+    clearTimeout(pillEl._fade);
+    pillEl.style.opacity = ".9";
+    if (state === "synced") pillEl._fade = setTimeout(function () { pillEl.style.opacity = "0"; }, 2500);
   }
 
   function buildOverlay() {
