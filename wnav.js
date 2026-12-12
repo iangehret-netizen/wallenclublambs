@@ -76,6 +76,13 @@
     "#wn-today .t-li small{display:block;font-size:12px;color:" + SOFT + ";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#wn-today .t-li .r{font-size:12px;color:" + MUTE + ";flex-shrink:0}",
     "#wn-today .t-empty{font-size:13px;color:" + GRAY + ";padding:10px 2px}",
+    "html.wn-row2 .gx-body{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}",
+    "html.wn-row2 .gx-body>*{flex:0 0 100%;min-width:0;box-sizing:border-box}",
+    "html.wn-row2 .gx-body>.wn-breed,html.wn-row2 .gx-body>.wn-ewes{flex:0 1 auto;width:auto;margin-top:0;margin-bottom:12px}",
+    "html.wn-row2 .gx-body>.wn-ewes{justify-content:flex-start;gap:0}",
+    "html.wn-row2 .gx-body>.wn-ewes>:not(select){display:none!important}",
+    "html.wn-row2 .wn-breed select{min-width:0!important;width:138px}",
+    "html.wn-row2 .wn-ewes select{max-width:150px}",
     "@media print{#wn-bar,#wn-today{display:none!important}}"
   ].join("\n");
   var st = mk("style", "wn-css"); st.textContent = css; document.head.appendChild(st);
@@ -160,7 +167,13 @@
     [].forEach.call(body.children, function (c) {
       var keep = (c.tagName === "BUTTON" && /^Barn Sort/.test((c.textContent || "").trim())) || !!c.querySelector && !!c.querySelector(':scope > input[placeholder^="Search tag"]');
       if (c.classList.contains("wn-keep") !== keep) c.classList.toggle("wn-keep", keep);
+      var sel = c.tagName === "DIV" && c.querySelector(":scope > select, :scope > * > select"), first = sel && sel.options[0] ? sel.options[0].text : "";
+      var br = first === "All breeds", ew = first === "All ewes";
+      if (c.classList.contains("wn-breed") !== br) c.classList.toggle("wn-breed", br);
+      if (c.classList.contains("wn-ewes") !== ew) c.classList.toggle("wn-ewes", ew);
     });
+    var two = !today && !!body.querySelector(":scope > .wn-breed") && !!body.querySelector(":scope > .wn-ewes");
+    if (document.documentElement.classList.contains("wn-row2") !== two) document.documentElement.classList.toggle("wn-row2", two);
   }
   var opened = false;
   function maybeOpenToday() {
