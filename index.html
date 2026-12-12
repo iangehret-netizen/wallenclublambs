@@ -124,11 +124,12 @@ function apply(t){if(window.gscFL){var ths0=t.querySelectorAll('thead th');[].fo
   [].forEach.call(ths,function(h,i){h.classList.toggle('gx-ph',hide[i])});
   t.querySelectorAll('tbody tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){var cs=td.colSpan||1;if(cs===1)td.classList.toggle('gx-ph',!!hide[i]);i+=cs})});
   var last=ths[ths.length-1];if(last)last.classList.add('gx-colbtn')}
-function fit(t){var host=t.parentElement;if(!host)return;var avail=host.clientWidth;
+function wid(t){var w=Math.max(t.scrollWidth,t.offsetWidth,Math.ceil(t.getBoundingClientRect().width));t.querySelectorAll('tr').forEach(function(r,i){if(i<40)w=Math.max(w,r.scrollWidth,Math.ceil(r.getBoundingClientRect().width))});return w}
+function fit(t){var host=t.parentElement;if(!host)return;var avail=Math.min(host.clientWidth,document.documentElement.clientWidth-Math.max(0,host.getBoundingClientRect().left)*2);
   t.classList.remove('gx-fit-wrap','gx-fit-force');var fs;
-  for(fs=MAX;fs>=12;fs-=0.5){t.style.setProperty('--gxfs',fs+'px');if(t.scrollWidth<=avail+1)return}
+  for(fs=MAX;fs>=12;fs-=0.5){t.style.setProperty('--gxfs',fs+'px');if(wid(t)<=avail+1)return}
   t.classList.add('gx-fit-wrap');
-  for(fs=13;fs>=MIN;fs-=0.5){t.style.setProperty('--gxfs',fs+'px');if(t.scrollWidth<=avail+1)return}
+  for(fs=13;fs>=MIN;fs-=0.5){t.style.setProperty('--gxfs',fs+'px');if(wid(t)<=avail+1)return}
   t.classList.add('gx-fit-force')}
 function all(){var on=PHONE.matches;document.documentElement.classList.toggle('gx-fit',on);if(!on)return;document.querySelectorAll('.gx-body table').forEach(function(t){apply(t);fit(t)})}
 var q=0;function sched(){if(q)return;q=1;requestAnimationFrame(function(){q=0;all()})}
@@ -245,6 +246,7 @@ addEventListener('scroll',function(){if(menu&&!menu.classList.contains('gx-opts-
   <script src="./v90.js"></script>
     <script src="./bundle.js"></script>
   <script src="./quickentry.js"></script>
+  <script src="./herdpage.js"></script>
   <script>
     // Registers the service worker so the app shell (HTML/CSS/JS/icons) is cached
     // and keeps working with no internet connection after the first successful load.

@@ -594,7 +594,7 @@
     var w = el("div", "");
     rows.forEach(function (r) {
       var line = el("div", "display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #E4E8EF;font-size:13px;");
-      line.appendChild(el("div", "flex:0 0 64px;color:" + SOFT + ";", esc(r[0])));
+      if (r[0]) line.appendChild(el("div", "flex:0 0 auto;min-width:52px;color:" + SOFT + ";", esc(r[0])));
       line.appendChild(el("div", "flex:1;min-width:0;", esc(r[1])));
       if (r[2] != null) line.appendChild(el("div", "flex:0 0 auto;font-weight:600;", esc(r[2])));
       w.appendChild(line);
@@ -1134,7 +1134,7 @@
       var tn = function (id, label) { try { return K.gxTabName ? K.gxTabName(sec === "sl" ? "show" : sec === "hd" ? "herd" : "of", id, label) : label; } catch (e) { return label; } };
       return h(Gn, { className: "mt-4" }, h(mn, null, "Fields on Each Tab"),
         h("div", { className: "text-[11px] text-neutral-400 mb-3" }, "Open a tab to choose what shows on its list or cards before you tap. Drag ☰ to change the order, tap Rename to change a label."),
-        tabs.map(function (t) {
+        tabs.filter(function (t) { return groupsFor(sec, t[0]).length > 0; }).map(function (t) {
           var open = OPEN.tab === sec + ":" + t[0], gs = groupsFor(sec, t[0]);
           return h("div", { key: t[0], style: { borderTop: "1px solid #E4E8EF" } },
             h("button", { type: "button", onClick: function () { OPEN.tab = open ? null : sec + ":" + t[0]; OPEN.grp = null; rr(); }, style: { display: "flex", width: "100%", alignItems: "center", gap: 8, background: "none", border: "none", padding: "11px 2px", fontSize: 15, fontWeight: 700, color: INK, textAlign: "left" } },
