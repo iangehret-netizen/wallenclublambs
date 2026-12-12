@@ -492,7 +492,7 @@ function GxOpenTo(p){
   var pf=useGx(GXK.prefs,{});useGx(GXK.tabnames,{});
   return gxSection("When the App Opens",gxE("div",null,gxNote("Choose which tab the app opens to."),
     gxE("div",{className:"grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3"},
-      gxE(Fe,{label:"Open To"},gxE("select",{value:pf.openToday?"today":(pf.herdTab||"roster"),onChange:function(e){if(e.target.value==="today"){gxSetPref("openToday",true);return}gxSetPref("openToday",false);gxSetPref("herdTab",e.target.value)},className:"w-full px-2.5 py-1.5 text-sm outline-none bg-white",style:{border:"1px solid #CDD3DD",borderRadius:"10px",color:Ge}},[gxE("option",{key:"today",value:"today"},"Today")].concat(GX_HERD_TABS.filter(function(t){return t[0]!=="hsettings"}).map(function(t){return gxE("option",{key:t[0],value:t[0]},gxTabName("herd",t[0],t[1]))})))))))
+      gxE(Fe,{label:"Open To"},gxE("select",{value:pf.openToday?"today":(pf.herdTab||"roster"),onChange:function(e){if(e.target.value==="today"){gxSetPref("openToday",true);return}gxSetPref("openToday",false);gxSetPref("herdTab",e.target.value)},className:"w-full px-2.5 py-1.5 text-sm outline-none bg-white",style:{border:"1px solid #CDD3DD",borderRadius:"10px",color:Ge}},[gxE("option",{key:"today",value:"today"},"Today")].concat(GX_HERD_TABS.filter(function(t){return t[0]!=="hsettings"}).map(function(t){return gxE("option",{key:t[0],value:t[0]},gxTabName("herd",t[0],t[1]))})))),gxE(Fe,{label:"Lambing Records Opens To"},gxE("select",{value:pf.lambView==="all"?"all":"dam",onChange:function(e){gxSetPref("lambView",e.target.value)},className:"w-full px-2.5 py-1.5 text-sm outline-none bg-white",style:{border:"1px solid #CDD3DD",borderRadius:"10px",color:Ge}},gxE("option",{value:"dam"},"By Dam"),gxE("option",{value:"all"},"All Lambs"))))))
 }
 function GxYearBar(p){
   var pf=useGx(GXK.prefs,{}),hid=pf.hiddenYears||[];
@@ -711,7 +711,7 @@ function GxHerdHealth(p){
 
 /* ---------- Herd: lambing all-lambs view ---------- */
 function GxLambing(p){
-  var m=ge.useState("dam"),mode=m[0],setMode=m[1],d=ge.useState(function(){var v=gxS.vals["gx:lambdam"]||null;gxS.vals["gx:lambdam"]=null;return v}),dam=d[0],setDam=d[1];
+  var m=ge.useState(function(){var v=(gxGet(GXK.prefs,{})||{}).lambView;return v==="all"?"all":"dam"}),mode=m[0],setMode=m[1],d=ge.useState(function(){var v=gxS.vals["gx:lambdam"]||null;gxS.vals["gx:lambdam"]=null;return v}),dam=d[0],setDam=d[1];
   var tabs=gxE("div",{className:"flex gap-2 mb-4"},gxChip("By Dam",mode==="dam",function(){setMode("dam")}),gxChip("All Lambs",mode==="all",function(){setMode("all")}));
   return gxE(gxF,null,tabs,mode==="dam"?gxE(Cle,Object.assign({},p.cleProps,{key:"dam-"+(dam||""),gxInitialDam:dam})):gxE(GxAllLambs,{lambing:p.cleProps.lambing,onEdit:function(l){setDam(l.dam||null);setMode("dam");setTimeout(function(){p.cleProps.startEdit(l)},0)}}))
 }
