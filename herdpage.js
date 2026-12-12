@@ -445,7 +445,7 @@
     if (sr) { e.preventDefault(); e.stopImmediatePropagation(); open("lamb", sr.id); }
   }
   // any bottom-bar tap, tab change or year change leaves the page
-  document.addEventListener("click", function (e) { if (e.target.closest && (e.target.closest("#gsc-nav") || e.target.closest(".gx-tabs") || e.target.closest(".gx-rootbar"))) closeAll(); }, true);
+  document.addEventListener("click", function (e) { if (e.target.closest && (e.target.closest("#gsc-nav") || e.target.closest("#wn-bar") || e.target.closest(".gx-tabs") || e.target.closest(".gx-rootbar"))) closeAll(); }, true);
   document.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".gx-hdr")) closeAll(); }, true);
   // keep the page fresh when data changes underneath (sync, other device)
   var lastSB = null;

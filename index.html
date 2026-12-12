@@ -65,9 +65,9 @@
     .gx-body .grid > * { min-width: 0; }
     /* v92: app runs up under the clock/battery: dark top, no white haze */
     html, body { background: #1B1B1B; }
-    .gx-hdr { padding-top: calc(24px + env(safe-area-inset-top)) !important; }
-    @media (max-width: 767px) { .gx-hdr { padding-top: calc(12px + env(safe-area-inset-top)) !important; } }
-    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #1B1B1B; z-index: 9990; pointer-events: none; }
+    .gx-hdr { padding-top: calc(36px + env(safe-area-inset-top)) !important; }
+    @media (max-width: 767px) { .gx-hdr { padding-top: calc(34px + env(safe-area-inset-top)) !important; } }
+    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 26px); background: #0F1115; z-index: 9990; pointer-events: none; }
   </style>
   <style id="gx-theme-vars">:root{--gx-acc:#1C3F99;--gx-acc2:#C3C9D3;--gx-ink:#0F1115;--gx-tint:#E8ECF5;--gx-btnfg:#FFFFFF}</style>
   <!-- v77: phone tables fit the screen (pick columns + auto-shrink text), never run off the page -->
@@ -247,6 +247,7 @@ addEventListener('scroll',function(){if(menu&&!menu.classList.contains('gx-opts-
     <script src="./bundle.js"></script>
   <script src="./quickentry.js"></script>
   <script src="./herdpage.js"></script>
+  <script src="./wnav.js"></script>
   <script>
     // Registers the service worker so the app shell (HTML/CSS/JS/icons) is cached
     // and keeps working with no internet connection after the first successful load.
