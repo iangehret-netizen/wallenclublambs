@@ -19,6 +19,35 @@
   function qAll() { return lsGet(QK) || {}; }
   function qList(f) { return (qAll()[f] || []).slice(); }
   function qSave(f, list) { var a = qAll(); a[f] = list; lsSet(QK, a); }
+
+  // ---- link a quick-entry lamb to its dam: Lamb Roster entry, born on the dam's due date ----
+  function herdData() { return lsGet("sheepwrld:herd") || {}; }
+  function dnum(x) { var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(x || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : null; }
+  function findEwe(tag) {
+    var t = norm(tag); if (!t) return null; var H = herdData();
+    return (H.herdSheep || []).concat(H.soldEwes || []).filter(function (e) { return e && [e.name, e.farmTag, e.tag, e.rEar, e.lEar, e.scrapieTag].some(function (v) { return v && norm(v) === t; }); })[0] || null;
+  }
+  function dueDate(ewe) {
+    var H = herdData(), names = [ewe.name, ewe.farmTag, ewe.tag, ewe.rEar, ewe.lEar].filter(Boolean).map(norm);
+    var br = (H.breeding || []).filter(function (b) { return names.indexOf(norm(b.ewe)) >= 0 || names.indexOf(norm(b.eweTag)) >= 0; })
+      .sort(function (x, y) { return (dnum(y.breedingDate) || 0) - (dnum(x.breedingDate) || 0); })[0];
+    if (!br) return "";
+    var t = dnum(br.expLambing || br.expectedLambing); if (t == null && dnum(br.breedingDate) != null) t = dnum(br.breedingDate) + 147 * 864e5;
+    return t == null ? "" : iso(t);
+  }
+  function sendQ(f, list, q, ask) {
+    if (!window.gscOfSave) return "Update the app, then try again.";
+    var ewe = findEwe(q.damTag), dob = ewe ? dueDate(ewe) : "";
+    var d0 = farmData(f), yrs = (d0.years || []).slice(); (d0.roster || []).forEach(function (r) { if (r.year && yrs.indexOf(r.year) < 0) yrs.push(r.year); });
+    var thisYr = dob ? dob.slice(0, 4) : String(new Date().getFullYear()), yr = (dob || yrs.indexOf(thisYr) >= 0) ? thisYr : (yrs.sort().reverse()[0] || thisYr);
+    if (ask && q.tag && (d0.roster || []).some(function (r) { return norm(r.farmTag) === norm(q.tag); }) && !window.confirm(q.tag + " is already on the Roster. Add it again?")) return "";
+    var note = [q.group ? "Group " + q.group : "", q.rating ? "Rating " + q.rating + "/10" : ""].filter(Boolean).join(" · ");
+    var rec = { id: rid(), year: yr, farmTag: q.tag || "", sire: q.sire || "", dam: q.damTag || "", myNotes: note };
+    if (dob) rec.dob = dob;
+    window.gscOfSave(f, function (x) { x.roster = (x.roster || []).concat([rec]); if ((x.years || []).indexOf(yr) < 0) x.years = (x.years || []).concat([yr]); return x; });
+    qSave(f, qList(f).map(function (y) { return y.id === q.id ? Object.assign({}, y, { done: true, movedTo: rec.id, movedYear: yr, dob: dob }) : y; }));
+    return "Sent " + (q.tag || "lamb") + " to Roster " + yr + (ewe ? " · on " + (ewe.name || q.damTag) + "'s page" + (dob ? ", born " + fmtD(dob) : "") : "") + " ✓";
+  }
   var qEdit = null, qMsg = "";
   var qcss = document.createElement("style"); qcss.textContent = [
     "#gsc-qe{color:" + INK + ";font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:40rem}",
@@ -68,26 +97,19 @@
     var f = host.getAttribute("data-farm"), rb = ev.target.closest("[data-rate]");
     if (rb) { [].forEach.call(host.querySelectorAll(".qe-rate button"), function (x) { x.classList.toggle("on", x === rb && !rb.classList.contains("on") ? true : false); }); if (!host.querySelector(".qe-rate button.on")) {} return; }
     var a = ev.target.closest("[data-qa]"); if (!a) return;
-    var k = a.getAttribute("data-qa"), id = a.getAttribute("data-id"), list = qList(f);
+    var k = a.getAttribute("data-qa"), id = a.getAttribute("data-id"), list = qList(f), nq = null;
     if (k === "save") {
       var v = qForm(host); if (!v.tag && !v.damTag && !v.sire) { qMsg = "Type at least a tag, sire or dam tag."; qRender(host); return; }
       if (qEdit && qEdit.id) { list = list.map(function (x) { return x.id === qEdit.id ? Object.assign({}, x, v) : x; }); qMsg = "Saved changes"; }
-      else { list.push(Object.assign({ id: rid(), ts: Date.now(), done: false }, v)); qMsg = "Saved " + (v.tag || "lamb") + " ✓ — ready for the next one"; }
-      qSave(f, list); var keep = { sire: v.sire, group: v.group }; qEdit = qEdit && qEdit.id ? null : { f: f, v: keep }; qRender(host);
+      else { var nq = Object.assign({ id: rid(), ts: Date.now(), done: false }, v); list.push(nq); qMsg = "Saved " + (v.tag || "lamb") + " ✓ — ready for the next one"; }
+      qSave(f, list);
+      if (nq && nq.damTag && findEwe(nq.damTag)) { var m2 = sendQ(f, list, nq, false); if (m2) qMsg = "Saved " + m2.replace(/^Sent /, ""); } var keep = { sire: v.sire, group: v.group }; qEdit = qEdit && qEdit.id ? null : { f: f, v: keep }; qRender(host);
       var first = host.querySelector('input[data-q="tag"]'); if (first) try { first.focus(); } catch (e2) {}
       return;
     }
     if (k === "send") {
       var q = list.filter(function (y) { return y.id === id; })[0]; if (!q) return;
-      if (!window.gscOfSave) { qMsg = "Update the app, then try again."; qRender(host); return; }
-      var d0 = farmData(f), yrs = (d0.years || []).slice(); (d0.roster || []).forEach(function (r) { if (r.year && yrs.indexOf(r.year) < 0) yrs.push(r.year); });
-      var thisYr = String(new Date().getFullYear()), yr = yrs.indexOf(thisYr) >= 0 ? thisYr : (yrs.sort().reverse()[0] || thisYr);
-      if (q.tag && (d0.roster || []).some(function (r) { return norm(r.farmTag) === norm(q.tag); }) && !window.confirm(q.tag + " is already on the Roster. Add it again?")) return;
-      var note = [q.group ? "Group " + q.group : "", q.rating ? "Rating " + q.rating + "/10" : ""].filter(Boolean).join(" · ");
-      var rec = { id: rid(), year: yr, farmTag: q.tag || "", sire: q.sire || "", dam: q.damTag || "", myNotes: note };
-      window.gscOfSave(f, function (x) { x.roster = (x.roster || []).concat([rec]); if ((x.years || []).indexOf(yr) < 0) x.years = (x.years || []).concat([yr]); return x; });
-      qSave(f, list.map(function (y) { return y.id === id ? Object.assign({}, y, { done: true, movedTo: rec.id, movedYear: yr }) : y; }));
-      qMsg = "Sent " + (q.tag || "lamb") + " to Roster " + yr + " ✓"; qRender(host); return;
+      qMsg = sendQ(f, list, q, true) || qMsg; qRender(host); return;
     }
     if (k === "cancel") { qEdit = null; qMsg = ""; qRender(host); return; }
     if (k === "edit") { var x = list.filter(function (y) { return y.id === id; })[0]; if (x) { qEdit = { f: f, id: id, v: x }; qMsg = ""; qRender(host); try { window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 80); } catch (e3) {} } return; }

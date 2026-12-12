@@ -116,6 +116,8 @@
     "#gsc-xp .xp-row:first-child{border-top:0}",
     "#gsc-xp .xp-row span{color:" + SOFT + ";flex-shrink:0}",
     "#gsc-xp .xp-row b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}",
+    "#gsc-xp .xp-kid b{text-align:left;font-weight:700;color:" + INK + "}",
+    "#gsc-xp .xp-kid span{flex-shrink:1;text-align:right;font-weight:400;color:" + SOFT + ";min-width:0;overflow-wrap:anywhere}",
     "#gsc-xp .xp-note{font-size:14.5px;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}",
     "#gsc-xp .xp-empty{font-size:13px;color:" + SOFT + ";padding:8px 0}",
     "#gsc-xp .xp-gp{background:linear-gradient(180deg,#3E64C8,#1C3F99);color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;cursor:pointer}",
@@ -364,7 +366,8 @@
     if (k !== "lamb" && kids.length) {
       h += '<div class="xp-h">Lambs</div><div class="xp-card">';
       kids.slice().sort(function (a2, b2) { return String(b2.x.dob || "").localeCompare(String(a2.x.dob || "")); }).slice(0, 30).forEach(function (o) {
-        var x = o.x; h += '<div class="xp-row"><span>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</span><b>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (x.sire ? "by " + x.sire : "")].filter(Boolean).join(" · ") || "—") + "</b></div>";
+        var x = o.x, sireOnly = String(x.sire || "").replace(/\s*\(.*\)\s*$/, "").trim();
+        h += '<div class="xp-row xp-kid"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (sireOnly ? "by " + sireOnly : "")].filter(Boolean).join(" · ") || "—") + "</span></div>";
       });
       h += "</div>";
     }
