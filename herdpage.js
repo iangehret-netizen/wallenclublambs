@@ -117,6 +117,9 @@
     "#gsc-xp .xp-row span{color:" + SOFT + ";flex-shrink:0}",
     "#gsc-xp .xp-row b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}",
     "#gsc-xp .xp-kid b{text-align:left;font-weight:700;color:" + INK + "}",
+    "#gsc-xp .xp-yr{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:" + GOLD + ";font-weight:700;padding:12px 0 4px}",
+    "#gsc-xp .xp-yr:first-child{padding-top:6px}#gsc-xp .xp-yr::after{content:'';flex:1;height:1px;background:" + GOLD + ";opacity:.45}",
+    "#gsc-xp .xp-yr + .xp-row{border-top:0}",
     "#gsc-xp .xp-kid span{flex-shrink:1;text-align:right;font-weight:400;color:" + SOFT + ";min-width:0;overflow-wrap:anywhere}",
     "#gsc-xp .xp-note{font-size:14.5px;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}",
     "#gsc-xp .xp-empty{font-size:13px;color:" + SOFT + ";padding:8px 0}",
@@ -365,7 +368,10 @@
     h += '<div class="xp-tiles">' + tiles.map(function (x) { return tile(x[0], x[1], x[2]); }).join("") + "</div>";
     if (k !== "lamb" && kids.length) {
       h += '<div class="xp-h">Lambs</div><div class="xp-card">';
+      var lastYr = null; // a thin labeled line between birth years
       kids.slice().sort(function (a2, b2) { return String(b2.x.dob || "").localeCompare(String(a2.x.dob || "")); }).slice(0, 30).forEach(function (o) {
+        var yt = dnum(o.x.dob), yr = yt == null ? "" : String(new Date(yt).getFullYear());
+        if (yr !== lastYr) { h += '<div class="xp-yr">' + (yr ? "Born " + yr : "No birth date") + "</div>"; lastYr = yr; }
         var x = o.x, sireOnly = String(x.sire || "").replace(/\s*\(.*\)\s*$/, "").trim();
         h += '<div class="xp-row xp-kid"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (sireOnly ? "by " + sireOnly : "")].filter(Boolean).join(" · ") || "—") + "</span></div>";
       });
