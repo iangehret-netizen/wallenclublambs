@@ -55,6 +55,7 @@
     "#wn-bar button.on{background:" + BLUE2 + ";color:#fff}",
     ".wn-hidetab{display:none!important}",
     "html:not(.wn-today) .wn-keep{display:none!important}",
+    ".gx-body > .wn-nobarn{display:none!important}",
     "html.wn-today .gx-body > *:not(.wn-keep){display:none!important}",
     "html:not(.wn-today) #wn-today{display:none!important}",
     "#wn-today{max-width:72rem;margin:0 auto;padding:0 16px 24px;box-sizing:border-box;color:" + INK + ";font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}",
@@ -165,7 +166,9 @@
     tabBtns().forEach(function (b) { var id = b.getAttribute("data-tab"), hide = today || groupOf(id) !== g; if (b.classList.contains("wn-hidetab") !== hide) b.classList.toggle("wn-hidetab", hide); var o = String(GROUPS[groupOf(id)].indexOf(id)); if (b.style.order !== o) b.style.order = o; });
     var body = document.querySelector(".gx-body"); if (!body) return;
     [].forEach.call(body.children, function (c) {
-      var keep = (c.tagName === "BUTTON" && /^Barn Sort/.test((c.textContent || "").trim())) || !!c.querySelector && !!c.querySelector(':scope > input[placeholder^="Search tag"]');
+      var barn = c.tagName === "BUTTON" && /^Barn Sort/.test((c.textContent || "").trim());
+      if (c.classList.contains("wn-nobarn") !== barn) c.classList.toggle("wn-nobarn", barn); // v38: Barn Sort box removed at Ian's request
+      var keep = !barn && !!c.querySelector && !!c.querySelector(':scope > input[placeholder^="Search tag"]');
       if (c.classList.contains("wn-keep") !== keep) c.classList.toggle("wn-keep", keep);
       var sel = c.tagName === "DIV" && c.querySelector(":scope > select, :scope > * > select"), first = sel && sel.options[0] ? sel.options[0].text : "";
       var br = first === "All breeds", ew = first === "All ewes";
