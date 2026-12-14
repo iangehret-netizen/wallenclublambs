@@ -84,7 +84,16 @@
     "html.wn-row2 .gx-body>.wn-ewes>:not(select){display:none!important}",
     "html.wn-row2 .wn-breed select{min-width:0!important;width:138px}",
     "html.wn-row2 .wn-ewes select{max-width:150px}",
-    "@media print{#wn-bar,#wn-today{display:none!important}}"
+    "#wn-tcset{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:14px 16px;margin:0 0 14px;color:" + INK + ";font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;max-width:100%}",
+    "#wn-tcset h3{font-size:17px;font-weight:700;margin:0 0 4px}",
+    "#wn-tcset p{font-size:13px;color:" + SOFT + ";margin:0 0 8px}",
+    "#wn-tcset .tcr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #E6E9EF}",
+    "#wn-tcset .tcr:first-of-type{border-top:0}",
+    "#wn-tcset label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:14.5px;cursor:pointer}",
+    "#wn-tcset label input{width:20px;height:20px;flex-shrink:0;accent-color:" + BLUE2 + "}",
+    "#wn-tcset button{flex-shrink:0;width:34px;height:32px;border:1px solid " + LINE + ";border-radius:10px;background:#fff;color:" + INK + ";font-size:15px;cursor:pointer}",
+    "#wn-tcset button:disabled{opacity:.35}",
+    "@media print{#wn-bar,#wn-today,#wn-tcset{display:none!important}}"
   ].join("\n");
   var st = mk("style", "wn-css"); st.textContent = css; document.head.appendChild(st);
 
@@ -94,35 +103,92 @@
   function expLamb(b) { var t = dnum(b.expLambing || b.expectedLambing || b.expLamb); if (t != null) return t; var bd = dnum(b.breedingDate); return bd != null ? bd + 147 * DAY : null; }
   function lambName(l) { return l.farmTag || l.tag || l.nickname || l.name || l.scrapieTag || "Lamb"; }
 
-  // ---------- Today ----------
-  function renderToday() {
-    var body = document.querySelector(".gx-body"); if (!body) return;
-    var box = document.getElementById("wn-today");
-    if (!box) { box = mk("div", "wn-today"); box.setAttribute("data-gsc-noview", ""); box.addEventListener("click", todayClick); }
-    if (box.parentNode !== body.parentNode || box.previousSibling !== body) body.parentNode.insertBefore(box, body.nextSibling);
-    var H = herd(), F = farm(), t0 = today0(), now = new Date(), yr = String(now.getFullYear());
+  // ---------- Today (v41: snapshots, each on/off + ↑↓ order in Other › Settings) ----------
+  var TC_K = "sheepwrld:todaycards", PART = "wallen";
+  var TC = [["next", "Next lambing"], ["lambsyr", "Lambs this year"], ["due30", "Due in 30 days"], ["due", "Ewes due to lamb (names)"], ["births", "Recent births (last 30 days)"],
+    ["tally", "Lambing tally this year (born, alive, M/F)"], ["open", "Ewes open / not bred this season"], ["sold", "Lambs sold this year + total $"], ["unsold", "Unsold lambs in the Lamb Roster"],
+    ["recentwins", "Recent wins (last 30 days)"], ["bestwins", "Best wins (Grand, Reserve, Top 5 Overall)"], ["recent", "Recent activity"]];
+  function lsSet(k, v) { var s = JSON.stringify(v); try { if (window.storage && window.storage.set) window.storage.set(k, s); else localStorage.setItem(lsKey(k), s); } catch (e) {} try { localStorage.setItem(lsKey(k), s); } catch (e) {} }
+  function tcOn(k) { var c = lsGet(TC_K) || {}; return !(c[PART] && c[PART][k] === false); }
+  function tcOrder() { var c = lsGet(TC_K) || {}, o = ((c.order || {})[PART] || []).slice(), all = TC.map(function (x) { return x[0]; }); o = o.filter(function (k) { return all.indexOf(k) >= 0; }); all.forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); }); return o; }
+  function tcMove(k, dir) { var o = tcOrder(), i = o.indexOf(k), j = i + dir; if (i < 0 || j < 0 || j >= o.length) return; var t = o[i]; o[i] = o[j]; o[j] = t; var c = lsGet(TC_K) || {}; c.order = c.order || {}; c.order[PART] = o; lsSet(TC_K, c); }
+  function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; }
+  function rankOf(p) { p = String(p || "").toLowerCase(); if (/\bgrand\b|\bsupreme\b/.test(p)) return 1; if (/\breserve\b/.test(p)) return 2; var m = /(\d+)\s*(st|nd|rd|th)?\s+overall/.exec(p); if (m && +m[1] <= 5) return 2 + +m[1]; return 0; }
+  function isMale(l) { return /^(male|ram|wether|buck)/i.test(l.sex || ""); }
+  function names(arr, f, n) { n = n || 3; return arr.slice(0, n).map(f).join(", ") + (arr.length > n ? " +" + (arr.length - n) : ""); }
+  function tile(go, k, v, sub) { return { tile: true, html: '<button type="button" class="t-tile" data-go="' + go + '"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div><div class="s">' + sub + "</div></button>" }; }
+  function layout(items) { var h = "", run = []; var flush = function () { if (!run.length) return; h += '<div class="t-tiles">' + run.join("") + "</div>"; run = []; }; items.forEach(function (it) { if (!it) return; if (it.tile) run.push(it.html); else { flush(); h += it.html; } }); flush(); return h; }
+  function showDates() { var out = {}, ev = lsGet("sheepwrld:events") || {}; Object.keys(ev).forEach(function (y) { (ev[y] || []).forEach(function (e) { if (e && e.name && e.date) out[String(e.name).trim().toLowerCase()] = e.date; }); }); return out; }
+  function cards() {
+    var H = herd(), F = farm(), t0 = today0(), now = new Date(), yr = String(now.getFullYear()), Y = now.getFullYear(), C = {};
     var due = (H.breeding || []).filter(function (b) { return !b.actualLambing && !b.lambed; }).map(function (b) { return { b: b, t: expLamb(b) }; })
       .filter(function (x) { return x.t != null && x.t >= t0 - DAY; }).sort(function (a, c) { return a.t - c.t; });
     var month = due.filter(function (x) { return x.t - t0 <= 30 * DAY; });
     var roster = (F.roster || []).filter(function (r) { return String(r.year || "") === yr; });
     var lambsYr = roster.length ? roster : (H.lambing || []).filter(function (l) { return String(l.dob || "").slice(0, 4) === yr; });
     var sold = lambsYr.filter(function (l) { return l.soldTo || l.price || l.sold; }).length;
-    var h = '<div class="t-day">' + DOW[now.getDay()] + ", " + MON[now.getMonth()] + " " + now.getDate() + '</div><div class="t-ttl">Today</div>';
-    if (due.length) {
-      var d0 = due[0], dd = Math.max(0, Math.round((d0.t - t0) / DAY));
-      h += '<button type="button" class="t-hero" data-go="breeding"><div class="k">Next lambing</div><div class="n">' + esc(d0.b.ewe || "Ewe") + " · " + (dd === 0 ? "today" : dd + (dd === 1 ? " day" : " days")) + '</div><div class="s">Due ' + fmtD(d0.t) + (month.length > 1 ? " · " + (month.length - 1) + " more due in the next 30 days" : "") + "</div></button>";
-    } else h += '<button type="button" class="t-hero" data-go="breeding"><div class="k">Next lambing</div><div class="n">No ewes due</div><div class="s">Tap to open Breeding Records</div></button>';
-    h += '<div class="t-tiles"><button type="button" class="t-tile" data-go="lambroster"><div class="k">Lambs ' + yr + '</div><div class="v">' + lambsYr.length + '</div><div class="s">' + sold + " sold</div></button>";
-    h += '<button type="button" class="t-tile" data-go="breeding"><div class="k">Due in 30 days</div><div class="v">' + month.length + '</div><div class="s">' + (due.length ? "ewes to lamb" : "none on record") + "</div></button></div>";
-    // recent: born, bred, sold
+    if (due.length) { var d0 = due[0], dd = Math.max(0, Math.round((d0.t - t0) / DAY));
+      C.next = { html: '<button type="button" class="t-hero" data-go="breeding"><div class="k">Next lambing</div><div class="n">' + esc(d0.b.ewe || "Ewe") + " · " + (dd === 0 ? "today" : dd + (dd === 1 ? " day" : " days")) + '</div><div class="s">Due ' + fmtD(d0.t) + (month.length > 1 ? " · " + (month.length - 1) + " more due in the next 30 days" : "") + "</div></button>" };
+    } else C.next = { html: '<button type="button" class="t-hero" data-go="breeding"><div class="k">Next lambing</div><div class="n">No ewes due</div><div class="s">Tap to open Breeding Records</div></button>' };
+    C.lambsyr = tile("lambroster", "Lambs " + yr, lambsYr.length, sold + " sold");
+    C.due30 = tile("breeding", "Due in 30 days", month.length, due.length ? "ewes to lamb" : "none on record");
+    var dueW = due.filter(function (x) { return x.t >= t0 - 7 * DAY && x.t <= t0 + 45 * DAY; });
+    C.due = tile("breeding", "Ewes due to lamb", dueW.length, dueW.length ? esc(names(dueW, function (x) { return x.b.ewe || x.b.eweTag || "Ewe"; })) + " · first " + fmtD(dueW[0].t) : "None in the next 45 days");
+    var births = (H.lambing || []).filter(function (l) { var t = dnum(l.dob); return t != null && t <= t0 + DAY && t >= t0 - 30 * DAY; }), bm = births.filter(isMale).length;
+    C.births = tile("lambing", "Born last 30 days", births.length, births.length ? bm + " male · " + (births.length - bm) + " female" : "No new lambs");
+    var yearOf = function (v) { var t = dnum(v); return t == null ? null : new Date(t).getFullYear(); };
+    var lambed = (H.breeding || []).filter(function (b) { return yearOf(b.actualLambing) === Y; }), sum = function (k) { return lambed.reduce(function (a, b) { return a + (num(b[k]) || 0); }, 0); };
+    var born = sum("carriedToTerm") || sum("bornAlive");
+    C.tally = tile("breeding", "Lambing " + yr, born, lambed.length ? sum("bornAlive") + " alive · " + sum("males") + " M · " + sum("females") + " F · " + lambed.length + (lambed.length === 1 ? " ewe" : " ewes") : "No ewes lambed yet");
+    var bred = {}; (H.breeding || []).forEach(function (b) { var t = dnum(b.breedingDate); if (t != null && t >= t0 - 300 * DAY) [b.ewe, b.eweTag].forEach(function (k) { k = String(k || "").trim().toLowerCase(); if (k) bred[k] = 1; }); });
+    var open = (H.herdSheep || []).filter(function (s) { return /^ewe/i.test(s.sex || "Ewe") && s.active !== false && ![s.name, s.farmTag, s.rEar, s.lEar].some(function (k) { k = String(k || "").trim().toLowerCase(); return k && bred[k]; }); });
+    C.open = tile("roster", "Ewes open", open.length, open.length ? esc(names(open, function (e) { return e.name || e.farmTag || e.rEar || e.lEar; })) : "Every ewe has a breeding");
+    var lots = []; (F.sales || []).forEach(function (sa) { if (yearOf(sa.date) !== Y) return; (sa.lots || []).forEach(function (l) { if (num(l.finalPrice) || String(l.soldTo || l.buyer || "").trim()) lots.push(l); }); });
+    var tot = lots.reduce(function (a, l) { return a + (num(l.finalPrice) || 0); }, 0);
+    C.sold = tile("sales", "Sold " + yr, lots.length, lots.length ? "$" + Math.round(tot).toLocaleString() + " total" : "None sold yet");
+    var crop = now.getMonth() >= 7 ? Y + 1 : Y, un = (F.roster || []).filter(function (r) { return String(r.year || "") === String(crop) && !String(r.soldTo || "").trim() && !num(r.price); }), um = un.filter(isMale).length;
+    C.unsold = tile("lambroster", "Unsold " + crop + " lambs", un.length, un.length ? um + " male · " + (un.length - um) + " ewe" : "All sold");
+    var sd = showDates(), res = (H.herdShowResults || []).map(function (r) { return Object.assign({ _d: r.date || sd[String(r.showName || "").trim().toLowerCase()] || "" }, r); });
+    var L = H.lambing || [], lname = function (id) { var l = L.filter(function (x) { return x.id === id; })[0]; return l ? (l.tag || l.name || "Lamb") + (l.dam ? " · out of " + l.dam : "") : "Lamb"; };
+    var list = function (title, arr, empty) { var h = '<div class="t-h">' + title + "</div>"; if (!arr.length) return { html: h + '<div class="t-empty">' + empty + "</div>" };
+      arr.forEach(function (r) { h += '<div class="t-li" data-go="results"><div class="t"><b>' + esc(r.placing) + " · " + esc(lname(r.lambId)) + "</b><small>" + esc(r.showName || "Show") + (r.showedAs ? " · " + esc(r.showedAs) : "") + '</small></div><div class="r">' + (r._d ? fmtD(dnum(r._d)) : "") + "</div></div>"; });
+      return { html: h }; };
+    C.recentwins = list("Recent wins", res.filter(function (r) { var t = dnum(r._d); return r.placing && t != null && t <= t0 + DAY && t >= t0 - 30 * DAY; }).sort(function (a, c) { return dnum(c._d) - dnum(a._d); }).slice(0, 5), "No results in the last 30 days.");
+    C.bestwins = list("Best wins", res.filter(function (r) { return rankOf(r.placing) > 0; }).sort(function (a, c) { return rankOf(a.placing) - rankOf(c.placing); }).slice(0, 5), "No Grand, Reserve or Top 5 Overall yet.");
     var acts = [];
     (H.lambing || []).forEach(function (l) { var t = dnum(l.dob); if (t != null) acts.push({ t: t, title: lambName(l) + " born", sub: "Out of " + (l.dam || "?") + (l.sire ? " × " + l.sire : ""), go: "lambing" }); });
     (H.breeding || []).forEach(function (b) { var t = dnum(b.breedingDate); if (t != null) acts.push({ t: t, title: (b.ewe || "Ewe") + " bred", sub: b.buck ? "To " + b.buck : "Breeding", go: "breeding" }); });
-    (F.sales || []).forEach(function (s) { var t = dnum(s.date); if (t == null) return; var lots = (s.lots || []).filter(function (l) { return l.price || l.buyer || l.soldTo; }).length; acts.push({ t: t, title: (s.name || "Sale") + (lots ? " · " + lots + " sold" : ""), sub: "Sale", go: "sales" }); });
-    acts = acts.filter(function (a) { return a.t <= t0 + DAY; }).sort(function (a, c) { return c.t - a.t; }).slice(0, 6);
-    h += '<div class="t-h">Recent activity</div>';
+    (F.sales || []).forEach(function (sa) { var t = dnum(sa.date); if (t == null) return; var n = (sa.lots || []).filter(function (l) { return l.price || l.finalPrice || l.buyer || l.soldTo; }).length; acts.push({ t: t, title: (sa.name || "Sale") + (n ? " · " + n + " sold" : ""), sub: "Sale", go: "sales" }); });
+    acts = acts.filter(function (x) { return x.t <= t0 + DAY; }).sort(function (x, y) { return y.t - x.t; }).slice(0, 6);
+    var h = '<div class="t-h">Recent activity</div>';
     if (!acts.length) h += '<div class="t-empty">Nothing logged yet.</div>';
-    acts.forEach(function (a) { h += '<div class="t-li" data-go="' + a.go + '"><div class="t"><b>' + esc(a.title) + "</b><small>" + esc(a.sub) + '</small></div><div class="r">' + fmtD(a.t) + "</div></div>"; });
+    acts.forEach(function (x) { h += '<div class="t-li" data-go="' + x.go + '"><div class="t"><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + '</small></div><div class="r">' + fmtD(x.t) + "</div></div>"; });
+    C.recent = { html: h };
+    return C;
+  }
+  function renderToday() {
+    var body = document.querySelector(".gx-body"); if (!body) return;
+    var box = document.getElementById("wn-today");
+    if (!box) { box = mk("div", "wn-today"); box.setAttribute("data-gsc-noview", ""); box.addEventListener("click", todayClick); }
+    if (box.parentNode !== body.parentNode || box.previousSibling !== body) body.parentNode.insertBefore(box, body.nextSibling);
+    var now = new Date(), C = cards(), items = tcOrder().filter(tcOn).map(function (k) { return C[k]; });
+    var h = '<div class="t-day">' + DOW[now.getDay()] + ", " + MON[now.getMonth()] + " " + now.getDate() + '</div><div class="t-ttl">Today</div>';
+    h += items.length ? layout(items) : '<div class="t-empty">Every Today snapshot is turned off in Other › Settings.</div>';
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+  // Settings card: which snapshots show on Today, and their order
+  function drawTcSet() {
+    var box = document.getElementById("wn-tcset"), te = document.querySelector(".gx-body .gx-tabs");
+    if (inToday() || curTab() !== "hsettings" || !te) { if (box) box.remove(); return; }
+    if (!box) {
+      box = mk("div", "wn-tcset");
+      box.addEventListener("click", function (e) { var b = e.target.closest("button[data-mv]"); if (!b) return; e.preventDefault(); tcMove(b.getAttribute("data-k"), +b.getAttribute("data-mv")); box.__h = ""; drawTcSet(); });
+      box.addEventListener("change", function (e) { var i = e.target; if (!i || !i.hasAttribute("data-tc")) return; var k = i.getAttribute("data-tc"), c = lsGet(TC_K) || {}; c[PART] = c[PART] || {}; if (i.checked) delete c[PART][k]; else c[PART][k] = false; lsSet(TC_K, c); box.__h = ""; drawTcSet(); });
+    }
+    if (box.parentNode !== te.parentNode || box.previousSibling !== te) te.parentNode.insertBefore(box, te.nextSibling);
+    var lab = {}; TC.forEach(function (x) { lab[x[0]] = x[1]; }); var ord = tcOrder();
+    var h = "<h3>Today Snapshots</h3><p>Check what shows on Today. Use ↑ ↓ to change the order.</p>" + ord.map(function (k, i) {
+      return '<div class="tcr"><label><input type="checkbox" data-tc="' + k + '"' + (tcOn(k) ? " checked" : "") + "><span>" + esc(lab[k]) + '</span></label><button type="button" data-k="' + k + '" data-mv="-1"' + (i === 0 ? " disabled" : "") + ' aria-label="Move up">↑</button><button type="button" data-k="' + k + '" data-mv="1"' + (i === ord.length - 1 ? " disabled" : "") + ' aria-label="Move down">↓</button></div>'; }).join("");
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
   function todayClick(e) { var t = e.target.closest("[data-go]"); if (!t) return; goTab(t.getAttribute("data-go")); }
@@ -184,13 +250,13 @@
     var pf = lsGet("sheepwrld:prefs") || {};
     if (pf.openToday) showToday(true);
   }
-  function render() { maybeOpenToday(); arrange(); renderBar(); if (inToday()) renderToday(); }
+  function render() { maybeOpenToday(); arrange(); renderBar(); if (inToday()) renderToday(); drawTcSet(); }
   var pend = false;
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; try { render(); } catch (e) { if (window.console) console.warn("wnav", e); } }); }
   function start() {
     render();
     new MutationObserver(function (ms) {
-      for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && (t.closest("#wn-bar") || t.closest("#wn-today"))) continue; schedule(); return; }
+      for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && (t.closest("#wn-bar") || t.closest("#wn-today") || t.closest("#wn-tcset"))) continue; schedule(); return; }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
   }
   // any tab tap leaves Today
