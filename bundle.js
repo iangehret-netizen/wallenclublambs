@@ -800,7 +800,7 @@ function ofLotYear(s,l){var sy=gxYear(s.date),m=/^(\d{2})\d{2,}/.exec(String(l.t
 function ofSalesToRoster(x){var added=0;x.roster=x.roster||[];x.years=x.years||[];
   (x.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){var y=ofLotYear(s,l);if(!y)return;var key=s.id+":"+l.id,t=gxNorm(l.tag);
     if(x.roster.some(function(r){return r.fromLot===key||(t&&r.year===y&&(gxNorm(r.farmTag)===t||gxNorm(r.scrapieTag)===t))}))return;
-    var note=["From "+(s.name||"sale")+(s.date?" ("+gxFmt(s.date)+")":"")+(l.lot?", Lot "+l.lot:""),l.comments].filter(Boolean).join("\n");
+    var note=l.comments||"";
     x.roster.push({id:Nr(),year:y,farmTag:l.tag||"",scrapieTag:"",sex:l.sex||"",breed:l.breed||"",sire:l.sire||"",dam:l.damTag||"",showmen:(l.showmen||[]).slice(),notes:note,fromLot:key,soldTo:l.soldTo||""});
     if(x.years.indexOf(y)<0)x.years.push(y);added++})});return added}
 function ofNeedsRoster(x){var c=JSON.parse(JSON.stringify(x));return ofSalesToRoster(c)>0}
@@ -973,7 +973,7 @@ function GxOfImport(p){
   function setRow(i,k,v){setRows(rows.map(function(r,j){if(j!==i)return r;var n=Object.assign({},r);n[k]=v;if((k==="lot"||k==="tag")&&step!=="ewelist"&&step!=="rosterlist"){n._dup=!!dupOf(n);if(n._dup)n._on=!1}if(k==="tag"&&step==="ewelist"){n._dup=!!ofEweFor(d,v);n._on=!n._dup}if((k==="tag"||k==="scrapie")&&step==="rosterlist"){n._dup=ofRosterHas(d,p.year,n);n._on=!n._dup}if(k==="damTag"){var ew=ofEweFor(d,v);if(ew&&ew.sire&&!n.damSire)n.damSire=ew.sire}return n}))}
   function build(r){var lot={id:Nr(),lot:r.lot||"",tag:r.tag||"",sex:r.sex||"",breed:r.breed||"",dob:r.dob||"",sire:r.sire||"",damTag:r.damTag||"",damSire:r.damSire||"",comments:r.comments||"",finalPrice:""},extra=[];
     keys.forEach(function(k){var v=r.extra&&r.extra[k.key];if(v==null||v===""||k.use==="ignore")return;if(k.use==="comments")extra.push(k.key+": "+v);else if(!lot[k.use])lot[k.use]=k.use==="sex"?v.replace(/^./,function(c){return c.toUpperCase()}):v});
-    if(extra.length)lot.comments=(lot.comments?lot.comments+"\n":"")+extra.join("\n");if(/^0000-/.test(lot.dob)){lot.comments=(lot.comments?lot.comments+"\n":"")+"DOB: "+lot.dob.slice(5).replace("-","/")+" (no year)";lot.dob=""}if(r._dobOld)lot.comments=(lot.comments?lot.comments+"\n":"")+"Catalog DOB "+r._dobOld+" — year changed by the import";if(lot.dob&&!/^\d{4}-\d{2}-\d{2}$/.test(lot.dob))lot.comments=(lot.comments?lot.comments+"\n":"")+"DOB: "+lot.dob,lot.dob="";return lot}
+    if(extra.length)lot.comments=(lot.comments?lot.comments+"\n":"")+extra.join("\n");if(/^0000-/.test(lot.dob)){lot.comments=(lot.comments?lot.comments+"\n":"")+"DOB: "+lot.dob.slice(5).replace("-","/")+" (no year)";lot.dob=""}if(lot.dob&&!/^\d{4}-\d{2}-\d{2}$/.test(lot.dob))lot.comments=(lot.comments?lot.comments+"\n":"")+"DOB: "+lot.dob,lot.dob="";return lot}
   function importLots(){var pickd=rows.filter(function(r){return r._on&&!r._dup});if(!pickd.length){alert("Nothing checked to import.");return}
     var built=pickd.map(build);
     p.save(function(x){var s=x.sales.filter(function(z){return z.id===sale.id})[0];if(!s)return x;s.lots=s.lots||[];
@@ -993,7 +993,7 @@ function GxOfImport(p){
     p.save(function(x){pk.forEach(function(r){if(ofEweFor(x,r.tag))return;x.ewes.push({id:Nr(),tag:String(r.tag).trim(),name:r.name||"",breed:r.breed||breedAll||"",sire:r.sire||"",damSire:r.damSire||"",dob:/^\d{4}-\d{2}-\d{2}$/.test(r.dob||"")?r.dob:"",notes:[r.notes,r.dob&&!/^\d{4}-\d{2}-\d{2}$/.test(r.dob)?"Born: "+r.dob:"",r.dam?"Dam: "+r.dam:"",r.scrapie?"Scrapie: "+r.scrapie:""].filter(Boolean).join(" \u00b7 "),babies:[]})});return x});
     setAdded(pk.length);setStep("done")}
   function importEwes(){var add=dams.filter(function(x){return x.on&&!x.exists});
-    if(add.length)p.save(function(x){add.forEach(function(a){if(ofEweFor(x,a.tag))return;x.ewes.push({id:Nr(),tag:a.tag,name:"",sire:a.sire,damSire:"",dob:"",notes:p.mode==="ewes"?"Added from a sale catalog PDF":"Added from "+(sale&&sale.name||"a sale catalog"),babies:[]})});return x});
+    if(add.length)p.save(function(x){add.forEach(function(a){if(ofEweFor(x,a.tag))return;x.ewes.push({id:Nr(),tag:a.tag,name:"",sire:a.sire,damSire:"",dob:"",notes:"",babies:[]})});return x});
     setAdded(function(n){return p.mode==="ewes"?add.length:n});setDams(dams.map(function(x){return Object.assign({},x,{done:x.on&&!x.exists})}));setStep("done")}
   var inp={className:"w-full px-2 py-1 text-sm outline-none bg-white",style:{border:"1px solid #CDD3DD",borderRadius:"8px",color:Ge}};
   function fld(i,r,k,l,t){return gxE("label",{key:k,className:"block"},gxE("span",{className:"text-[10px] uppercase tracking-wider text-neutral-500"},l),
