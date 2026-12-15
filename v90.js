@@ -197,6 +197,7 @@
     { id: "sl.calendar", sec: "sl", tab: "calendar", tabLabel: "Show Calendar", label: "Show cards", kind: "card", fields: [["name", "Show name", 1, 1], ["date", "Date", 1], ["place", "City / State", 0], ["judge", "Judge", 1], ["going", "Sheep going", 1]] },
     { id: "sl.results", sec: "sl", tab: "results", tabLabel: "Show Results", label: "Result rows", kind: "card", fields: [["show", "Show", 1, 1], ["lamb", "Lamb", 1], ["showedAs", "Showed As", 1], ["placing", "Placing", 1], ["exhibitor", "Exhibitor", 0]] },
     { id: "sl.weekly", sec: "sl", tab: "weekly", tabLabel: "Weekly Report", label: "Sections", kind: "card", fields: [["totals", "Weights (group totals)", 1], ["attention", "Needs Attention", 1], ["feed", "Feed table", 1], ["exercise", "Exercise table", 1]] },
+    { id: "hd.lambroster", sec: "hd", tab: "lambroster", tabLabel: "Lamb Roster", label: "Lamb rows", kind: "card", fields: [["tag", "Tag / Name", 1, 1], ["sex", "Sex", 1], ["breed", "Breed", 1], ["sire", "Sire", 1], ["dam", "Dam", 1], ["dob", "DOB", 0], ["scrapieTag", "Scrapie", 0], ["winnings", "Winnings", 0], ["soldTo", "Sold To", 0]] },
   ];
   var SEC_TABS = {
     sl: [["roster", "Roster"], ["weights", "Weights"], ["feeds", "Feeds"], ["exercise", "Exercise"], ["health", "Health Records"], ["calendar", "Show Calendar"], ["results", "Show Results"], ["weekly", "Weekly Report"]],
