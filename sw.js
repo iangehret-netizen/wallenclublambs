@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "wallen-app-";
-const CACHE_NAME = CACHE_PREFIX + "v46";
+const CACHE_NAME = CACHE_PREFIX + "v47";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
