@@ -160,7 +160,10 @@
   function top(crumb, title, sub) {
     return '<div class="xp-top"><button type="button" class="xp-bk" data-a="back" aria-label="Back">‹</button><div style="min-width:0"><div class="xp-crumb">' + esc(crumb) + '</div><div class="xp-ttl">' + esc(title) + "</div></div></div>" + (sub ? '<div class="xp-sub">' + sub + "</div>" : "");
   }
-  function tile(k, v, s) { return '<div class="xp-tile"><div class="xp-k">' + esc(k) + '</div><div class="xp-v">' + esc(v) + '</div><div class="xp-s">' + esc(s || "") + "</div></div>"; }
+  function tile(k, v, s, ewe) {
+    var link = ewe && eweFor(ewe);
+    return '<div class="xp-tile' + (link ? ' wl-damtile" role="button" tabindex="0" data-ewe="' + esc(ewe) : "") + '"><div class="xp-k">' + esc(k) + '</div><div class="xp-v">' + esc(v) + '</div><div class="xp-s">' + esc(link ? "Tap to open her card ›" : (s || "")) + "</div></div>";
+  }
   function weighBox(lambs, ex) {
     var h = '<div class="xp-card"><div class="xp-date"><span>Weigh date</span><input type="date" class="xp-in" data-f="wdate" value="' + iso(today0()) + '"></div>';
     if (!lambs.length) h += '<div class="xp-empty">No lambs list this exhibitor as Showman yet.</div>';
@@ -355,7 +358,7 @@
     var dob = r.dob || r.birthdate, kids = offspring(r, c.farm), tiles = [];
     if (k === "lamb") {
       tiles.push(["Age", ageOf(dob) || "—", dob ? "Born " + fmtD(dob) : "No DOB"]);
-      tiles.push(["Sire", r.sire || "—", ""]); tiles.push(["Dam", r.dam || r.damTag || "—", ""]);
+      tiles.push(["Sire", r.sire || "—", ""]); tiles.push(["Dam", r.dam || r.damTag || "—", "", String(r.dam || r.damTag || "").replace(/\s*\(.*\)\s*$/, "").trim()]);
       tiles.push(r.soldTo || r.price ? ["Sold", r.price ? (String(r.price).charAt(0) === "$" ? r.price : "$" + r.price) : "Yes", r.soldTo || ""] : ["Winnings", r.winnings ? "Yes" : "—", r.winnings || "None recorded"]);
     } else {
       var br = bredRecs(r).sort(function (a2, b2) { return (dnum(b2.breedingDate) || 0) - (dnum(a2.breedingDate) || 0); });
@@ -365,7 +368,7 @@
       tiles.push([k === "buck" ? "Ewes bred" : "Last bred", k === "buck" ? String(br.length) : (br[0] ? fmtD(br[0].breedingDate) : "—"), k === "buck" ? "breeding records" : (br[0] && br[0].buck ? "to " + br[0].buck : "No record")]);
       tiles.push(["Last lamb", lastKid ? fmtD(lastKid.x.dob) || "—" : "—", lastKid ? recName(lastKid.x) : "None yet"]);
     }
-    h += '<div class="xp-tiles">' + tiles.map(function (x) { return tile(x[0], x[1], x[2]); }).join("") + "</div>";
+    h += '<div class="xp-tiles">' + tiles.map(function (x) { return tile(x[0], x[1], x[2], x[3]); }).join("") + "</div>";
     if (k !== "lamb" && kids.length) {
       h += '<div class="xp-h">Lambs</div><div class="xp-card">';
       var lastYr = null; // a thin labeled line between birth years
@@ -467,11 +470,13 @@
   // ---------- v40: every dam tag links to that Herd ewe (like sire names link to the buck) ----------
   function eweFor(tag) {
     var n = norm(tag); if (!n) return null;
-    var L = (herd().herdSheep || []).filter(function (e) { return !/ram|buck|wether|^male/i.test(e.sex || ""); });
+    var H = herd(), F = function (e) { return !/ram|buck|wether|^male/i.test(e.sex || ""); };
+    var L = (H.herdSheep || []).filter(F).concat((H.soldEwes || []).filter(F));
     for (var i = 0; i < L.length; i++) if (ids(L[i]).some(function (x) { return norm(x) === n; })) return L[i];
     return null;
   }
-  function openEwe(tag) { var e = eweFor(tag); if (!e) return false; return open("rec", { rec: e, k: "ewe", where: "Herd › Roster", tab: "hd:roster", hasEdit: false }); }
+  function eweCtx(e) { var sold = (herd().soldEwes || []).some(function (x) { return x === e || (x.id != null && x.id === e.id); }) && !(herd().herdSheep || []).some(function (x) { return x.id != null && x.id === e.id; }); return { rec: e, k: "ewe", where: sold ? "Herd › Sold / Removed" : "Herd › Roster", tab: sold ? "hd:soldewes" : "hd:roster", hasEdit: false }; }
+  function openEwe(tag) { var e = eweFor(tag); if (!e) return false; return open("rec", eweCtx(e)); }
   window.gscOpenEwe = openEwe;
   // the dam value inside a "Dam" / "Dam Tag" line, or a cell under a DAM / DAM TAG column
   function damValueEl(t) {
@@ -485,7 +490,7 @@
   window.addEventListener("click", function (e) {
     if (isSM()) return;
     var t = e.target, de = t.closest && t.closest("[data-ewe]");
-    if (de) { e.preventDefault(); e.stopImmediatePropagation(); var from = cur ? { kind: cur.kind, id: cur.id } : null; var ew = eweFor(de.getAttribute("data-ewe")); if (ew) open("rec", { rec: ew, k: "ewe", where: "Herd › Roster", tab: "hd:roster", hasEdit: false }, from); return; }
+    if (de) { e.preventDefault(); e.stopImmediatePropagation(); var from = cur ? { kind: cur.kind, id: cur.id } : null; var ew = eweFor(de.getAttribute("data-ewe")); if (ew) open("rec", eweCtx(ew), from); return; }
     if (document.documentElement.classList.contains("gsc-xp")) return; if (!t.closest || t.closest("button,input,select,textarea,a")) return;
     var d = damValueEl(t); if (!d || !d.v) return;
     if (openEwe(d.v)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -505,7 +510,7 @@
     });
   }
   var st = document.createElement("style");
-  st.textContent = ".wl-damlink{cursor:pointer}td.wl-damlink,div.wl-damlink>span:first-child~*,div.wl-damlink{text-decoration-line:underline;text-decoration-style:dotted;text-underline-offset:3px}div.wl-damlink>span:first-child{text-decoration:none;display:inline-block}";
+  st.textContent = "#gsc-xp .wl-damtile{cursor:pointer;border-color:#3E64C8}#gsc-xp .wl-damtile .xp-v{text-decoration:underline dotted;text-underline-offset:4px}#gsc-xp .wl-damtile .xp-s{color:#1C3F99;font-weight:600}.wl-damlink{cursor:pointer}td.wl-damlink,div.wl-damlink>span:first-child~*,div.wl-damlink{text-decoration-line:underline;text-decoration-style:dotted;text-underline-offset:3px}div.wl-damlink>span:first-child{text-decoration:none;display:inline-block}";
   document.head.appendChild(st);
   new MutationObserver(function () { if (!mk) mk = setTimeout(markDams, 300); }).observe(document.documentElement, { childList: true, subtree: true });
 })();

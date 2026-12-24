@@ -2174,7 +2174,7 @@ function gxLRList(list,d,setEdit,del,yr){
     gxE("div",{style:{fontSize:10.5,letterSpacing:".12em",textTransform:"uppercase",color:"#1C3F99",fontWeight:700}},k),
     gxE("div",{style:{fontSize:22,fontWeight:800,color:"#0F1115",marginTop:2}},v),
     gxE("div",{style:{fontSize:12,color:"#5B6270"}},s))};
-  var nf=window.gscLambNameFirst&&window.gscLambNameFirst();
+  var nf=window.gscLambNameFirst&&window.gscLambNameFirst(),rbab=[];try{rbab=ofRosterBabies(d)}catch(e){}
   return gxE("div",null,
     gxE("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginBottom:14}},
       tile("Lambs",list.length,yr+" roster"),tile("Ewes · Rams",ewes+" · "+rams,"ewe · ram lambs"),tile("Sold · Unsold",sold+" · "+(list.length-sold),sold?"sold so far":"none sold yet")),
@@ -2185,6 +2185,7 @@ function gxLRList(list,d,setEdit,del,yr){
         return gxE("div",{key:r.id,role:"button",tabIndex:0,style:{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"baseline",columnGap:10,rowGap:2,padding:"12px 0",borderTop:i?"1px solid #E6E9EF":"none",cursor:"pointer",minWidth:0}},
           gxE("div",{style:{minWidth:0,flex:"0 1 auto",fontWeight:700,fontSize:14.5,color:"#0F1115",overflowWrap:"anywhere"}},(a||"No tag or name")+(b?" ":""),b?gxE("span",{style:{fontWeight:500,color:"#5B6270",fontSize:13}},b+" "):null,rp.sex&&r.sex?gxE("span",{style:{fontWeight:700}},(b?"":" ")+"· "+r.sex):null),
           gxE("div",{style:{marginLeft:"auto",fontSize:13,color:"#5B6270",textAlign:"right",flexShrink:1,minWidth:0,overflowWrap:"anywhere"}},right||"—"),
+          (function(){var sb=null;try{sb=ofSibs(rbab,ofRosterUid(d,r))}catch(e){}return sb?gxE("div",{key:"sib",className:"wl-lrsib",style:{flexBasis:"100%"}},ofSibBadges(sb)):null})(),
           gxE("span",{style:{display:"none"}},gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"})))})))}
 function gxLRPill(items,o){o=o||{};return gxE("div",{key:"pill",style:o.right?{position:"relative",flexShrink:0,alignSelf:"flex-start"}:{display:"flex",justifyContent:"center",marginBottom:8,position:"relative"}},
     gxE("button",{type:"button","data-gsc-noview":"1","aria-label":"Options",title:"Options",onClick:function(e){e.stopPropagation();var m=e.currentTarget.nextSibling,open=m.style.display!=="none";document.querySelectorAll(".gx-lrmenu").forEach(function(x){x.style.display="none"});m.style.display=open?"none":"flex"},style:{border:"1px solid #D9C089",borderRadius:999,background:"#fff",color:"#9A7A2E",fontWeight:800,fontSize:14,letterSpacing:2,padding:"1px 14px",lineHeight:"22px"}},"•••"),
