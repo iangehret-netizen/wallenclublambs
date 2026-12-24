@@ -12,13 +12,14 @@
   function dnum(s) {
     if (!s) return null; s = String(s).trim();
     var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12).getTime();
+    m = /^(\d{4})-(\d{1,2})$/.exec(s); if (m) return new Date(+m[1], +m[2] - 1, 1, 12).getTime(); // month and year only
     m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/.exec(s); if (m) { var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[1] - 1, +m[2], 12).getTime(); }
     var t = Date.parse(s); return isFinite(t) ? t : null;
   }
   var DAY = 864e5;
   function today0() { var d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); }
   function iso(t) { var d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function fmtD(s) { var t = dnum(s); if (t == null) return s || ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).slice(2); }
+  function fmtD(s) { var mo = /^(\d{4})-(\d{1,2})$/.exec(String(s || "")); if (mo) return (+mo[2]) + "/" + mo[1]; var t = dnum(s); if (t == null) return s || ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).slice(2); }
   function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function isSM() { return !!window.__gscShowman; }

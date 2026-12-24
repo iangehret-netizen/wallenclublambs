@@ -9,7 +9,7 @@
   function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function iso(t) { var d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function fmtD(s) { var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s || "")); return m ? (+m[2]) + "/" + (+m[3]) + "/" + m[1].slice(2) : (s || ""); }
+  function fmtD(s) { var mo = /^(\d{4})-(\d{1,2})$/.exec(String(s || "")); if (mo) return (+mo[2]) + "/" + mo[1]; var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s || "")); return m ? (+m[2]) + "/" + (+m[3]) + "/" + m[1].slice(2) : (s || ""); }
   function key(k) { try { return window.gscLS ? window.gscLS(k) : "gsc:" + k; } catch (e) { return "gsc:" + k; } }
   function lsGet(k) { try { var v = localStorage.getItem(key(k)); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
   function lsSet(k, v) { var s2 = JSON.stringify(v); try { if (window.storage && window.storage.set) window.storage.set(k, s2); else localStorage.setItem(key(k), s2); } catch (e) { try { localStorage.setItem(key(k), s2); } catch (e2) {} } }
@@ -22,7 +22,7 @@
 
   // ---- link a quick-entry lamb to its dam: Lamb Roster entry, born on the dam's due date ----
   function herdData() { return lsGet("sheepwrld:herd") || {}; }
-  function dnum(x) { var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(x || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : null; }
+  function dnum(x) { var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(String(x || "").trim()) || /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(x || "")); return m ? new Date(+m[1], +m[2] - 1, +(m[3] || 1), 12).getTime() : null; }
   function findEwe(tag) {
     var t = norm(tag); if (!t) return null; var H = herdData();
     return (H.herdSheep || []).concat(H.soldEwes || []).filter(function (e) { return e && [e.name, e.farmTag, e.tag, e.rEar, e.lEar, e.scrapieTag].some(function (v) { return v && norm(v) === t; }); })[0] || null;

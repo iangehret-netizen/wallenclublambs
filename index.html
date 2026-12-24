@@ -265,12 +265,13 @@ addEventListener('scroll',function(){if(menu&&!menu.classList.contains('gx-opts-
         var b = document.createElement("button");
         b.id = "wcl-update-banner"; b.type = "button";
         b.textContent = "New version ready \u2014 tap to reload";
-        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:100001;" +
+        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:100001;max-width:calc(100vw - 24px);" +
           "font:600 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#FFFFFF;" +
           "background:linear-gradient(180deg,#3E64C8,#1C3F99);border:0;border-radius:999px;padding:12px 22px;" +
           "box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;";
         b.addEventListener("click", function () { location.reload(); });
         document.body.appendChild(b);
+        document.documentElement.classList.add("wcl-upd");
       };
       navigator.serviceWorker.addEventListener("controllerchange", function () {
         if (wclHadController) wclShowUpdate();

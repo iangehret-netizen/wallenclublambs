@@ -32,6 +32,7 @@
   function dnum(s) {
     if (!s) return null; s = String(s).trim();
     var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12).getTime();
+    m = /^(\d{4})-(\d{1,2})$/.exec(s); if (m) return new Date(+m[1], +m[2] - 1, 1, 12).getTime(); // month and year only
     m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/.exec(s); if (m) { var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[1] - 1, +m[2], 12).getTime(); }
     var t = Date.parse(s); return isFinite(t) ? t : null;
   }
@@ -48,6 +49,7 @@
   var css = [
     "body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}",
     "#gsc-update-banner{bottom:calc(88px + env(safe-area-inset-bottom))!important}",
+    "html.wcl-upd body{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}",
     "#gsc-sync-pill{bottom:calc(84px + env(safe-area-inset-bottom))!important}",
     "#wn-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9980;width:calc(100vw - 20px);max-width:460px;box-sizing:border-box;background:" + INK + ";border:1px solid " + BLUE2 + ";border-radius:999px;display:flex;gap:2px;padding:5px}",
     "#wn-bar button{flex:1 1 0;min-width:0;background:none;border:0;color:" + MUTE + ";display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0 5px;border-radius:999px;font:600 10.5px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .18s ease,color .18s ease}",
