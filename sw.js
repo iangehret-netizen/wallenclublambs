@@ -1,10 +1,11 @@
 const CACHE_PREFIX = "wallen-app-";
-const CACHE_NAME = CACHE_PREFIX + "v49";
+const CACHE_NAME = CACHE_PREFIX + "v50";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./bundle.js",
   "./quickentry.js",
+  "./phonerows.js",
   "./herdpage.js",
   "./wnav.js",
   "./cleanup.js",

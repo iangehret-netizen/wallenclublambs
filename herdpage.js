@@ -161,7 +161,8 @@
   function top(crumb, title, sub) {
     return '<div class="xp-top"><button type="button" class="xp-bk" data-a="back" aria-label="Back">‹</button><div style="min-width:0"><div class="xp-crumb">' + esc(crumb) + '</div><div class="xp-ttl">' + esc(title) + "</div></div></div>" + (sub ? '<div class="xp-sub">' + sub + "</div>" : "");
   }
-  function tile(k, v, s, ewe) {
+  function tile(k, v, s, ewe, sire) {
+    if (sire) return '<div class="xp-tile wl-damtile" role="button" tabindex="0" data-sire="' + esc(sire) + '"><div class="xp-k">' + esc(k) + '</div><div class="xp-v">' + esc(v) + '</div><div class="xp-s">Tap for pedigree tree ›</div></div>';
     var link = ewe && eweFor(ewe);
     return '<div class="xp-tile' + (link ? ' wl-damtile" role="button" tabindex="0" data-ewe="' + esc(ewe) : "") + '"><div class="xp-k">' + esc(k) + '</div><div class="xp-v">' + esc(v) + '</div><div class="xp-s">' + esc(link ? "Tap to open her card ›" : (s || "")) + "</div></div>";
   }
@@ -340,7 +341,7 @@
   }
   function recName(r) { return r.name || r.nickname || r.farmTag || r.tag || r.scrapieTag || r.rEar || r.lEar || "Record"; }
   function recKind(c, r) { if (c.kind !== "auto") return c.kind; return /ram|buck|wether|male/i.test(r.sex || "") && !/female/i.test(r.sex || "") ? "buck" : "ewe"; }
-  function ageOf(dob) { var t = dnum(dob); if (t == null) return null; var m = Math.floor((today0() - t) / (DAY * 30.44)); return m < 24 ? m + " mo" : Math.floor(m / 12) + " yr"; }
+  function ageOf(dob) { var t = dnum(dob); if (t == null) return null; var dd = Math.floor((today0() - t) / DAY); if (dd >= 0 && dd < 61) return dd < 7 ? dd + (dd === 1 ? " day" : " days") : Math.floor(dd / 7) + " wk"; var m = Math.floor((today0() - t) / (DAY * 30.44)); return m < 24 ? m + " mo" : Math.floor(m / 12) + " yr"; }
   function same(a, b) { return a && b && norm(a) === norm(b); }
   function ids(r) { return [r.name, r.nickname, r.tag, r.farmTag, r.scrapieTag, r.rEar, r.lEar].filter(Boolean); }
   function matches(val, r) { return ids(r).some(function (x) { return same(x, val); }); }
@@ -350,6 +351,18 @@
     if (farm) add(farmData(farm).roster, "Roster"); else { add(herd().lambing, "Lambing"); add((farmData("wallen").roster), "Lamb Roster"); }
     var seen = {}; return out.filter(function (o) { var k = norm(o.x.farmTag || o.x.tag || o.x.scrapieTag || o.x.nickname || o.x.name) || o.x.id; if (seen[k]) return false; seen[k] = 1; return true; });
   }
+  // v50: what happened to a lamb: its sale price, "Kept" or "Sold"
+  function soldNote(x) {
+    var tag = norm(x.farmTag || x.tag || ""), H = herd(), F = farmData("wallen") || {}, P = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return isFinite(n) && n > 0 ? "$" + Math.round(n).toLocaleString() : ""; };
+    var cands = [x].concat(tag ? (H.lambing || []).concat(F.roster || []).filter(function (y) { return norm(y.farmTag || y.tag || "") === tag; }) : []);
+    for (var i = 0; i < cands.length; i++) { var pr = P(cands[i].price || cands[i].finalPrice); if (pr) return pr; }
+    if (tag) { var lot = null; (F.sales || []).forEach(function (sa) { (sa.lots || []).forEach(function (l) { if (norm(l.tag || "") === tag && P(l.finalPrice)) lot = l; }); }); if (lot) return P(lot.finalPrice); }
+    var st = cands.map(function (y) { return String(y.soldTo || ""); }).filter(Boolean)[0] || "";
+    if (/kept|keep|retain/i.test(st)) return "Kept";
+    if (tag && (H.herdSheep || []).some(function (e) { return norm(e.farmTag || e.name || "") === tag; })) return "Kept";
+    return st ? "Sold" : "";
+  }
+  window.wlOpenRosterLamb = function (tag) { var n = norm(tag), L = (farmData("wallen") || {}).roster || [], r = L.filter(function (x) { return norm(x.farmTag || x.tag || "") === n; })[0]; if (!r) return false; return open("rec", { rec: r, k: "lamb", where: "Herd › Lamb Roster", tab: "hd:lambroster", hasEdit: false }); };
   function bredRecs(r) { return (herd().breeding || []).filter(function (b) { return matches(b.ewe, r) || matches(b.eweTag, r) || matches(b.buck, r); }); }
   var SKIP = /^(id|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?|fromLambing|fromLot|lsync|breedingId|damNoLink)$/i;
   function pretty(k) { return ({ lEar: "L Ear", rEar: "R Ear", dob: "DOB", farmTag: "Farm Tag", scrapieTag: "Scrapie", soldTo: "Sold To", myNotes: "My Notes", ownedWith: "Owned With", damTag: "Dam Tag" })[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
@@ -359,7 +372,7 @@
     var dob = r.dob || r.birthdate, kids = offspring(r, c.farm), tiles = [];
     if (k === "lamb") {
       tiles.push(["Age", ageOf(dob) || "—", dob ? "Born " + fmtD(dob) : "No DOB"]);
-      tiles.push(["Sire", r.sire || "—", ""]); tiles.push(["Dam", r.dam || r.damTag || "—", "", String(r.dam || r.damTag || "").replace(/\s*\(.*\)\s*$/, "").trim()]);
+      tiles.push(["Sire", r.sire || "—", "", "", String(r.sire || "").replace(/\s*\(.*\)\s*$/, "").trim()]); tiles.push(["Dam", r.dam || r.damTag || "—", "", String(r.dam || r.damTag || "").replace(/\s*\(.*\)\s*$/, "").trim()]);
       tiles.push(r.soldTo || r.price ? ["Sold", r.price ? (String(r.price).charAt(0) === "$" ? r.price : "$" + r.price) : "Yes", r.soldTo || ""] : ["Winnings", r.winnings ? "Yes" : "—", r.winnings || "None recorded"]);
     } else {
       var br = bredRecs(r).sort(function (a2, b2) { return (dnum(b2.breedingDate) || 0) - (dnum(a2.breedingDate) || 0); });
@@ -369,7 +382,7 @@
       tiles.push([k === "buck" ? "Ewes bred" : "Last bred", k === "buck" ? String(br.length) : (br[0] ? fmtD(br[0].breedingDate) : "—"), k === "buck" ? "breeding records" : (br[0] && br[0].buck ? "to " + br[0].buck : "No record")]);
       tiles.push(["Last lamb", lastKid ? fmtD(lastKid.x.dob) || "—" : "—", lastKid ? recName(lastKid.x) : "None yet"]);
     }
-    h += '<div class="xp-tiles">' + tiles.map(function (x) { return tile(x[0], x[1], x[2], x[3]); }).join("") + "</div>";
+    h += '<div class="xp-tiles">' + tiles.map(function (x) { return tile(x[0], x[1], x[2], x[3], x[4]); }).join("") + "</div>";
     if (k !== "lamb" && kids.length) {
       h += '<div class="xp-h">Lambs</div><div class="xp-card">';
       var lastYr = null; // a thin labeled line between birth years
@@ -377,7 +390,8 @@
         var yt = dnum(o.x.dob), yr = yt == null ? "" : String(new Date(yt).getFullYear());
         if (yr !== lastYr) { h += '<div class="xp-yr">' + (yr ? "Born " + yr : "No birth date") + "</div>"; lastYr = yr; }
         var x = o.x, sireOnly = String(x.sire || "").replace(/\s*\(.*\)\s*$/, "").trim();
-        h += '<div class="xp-row xp-kid"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (sireOnly ? "by " + sireOnly : "")].filter(Boolean).join(" · ") || "—") + "</span></div>";
+        var money = soldNote(x);
+        h += '<div class="xp-row xp-kid"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (sireOnly ? "by " + sireOnly : "")].filter(Boolean).join(" · ") || "—") + (money ? ' · <b class="wl-money">' + esc(money) + "</b>" : "") + "</span></div>";
       });
       h += "</div>";
     }
@@ -415,6 +429,7 @@
     for (var n = 0; el && n < 12 && !rec; n++, el = el.parentElement) { if (el.classList && el.classList.contains("gx-body")) break; var key = fiberKeyOwn(el); if (key != null && byId[String(key)]) { rec = byId[String(key)]; rowEl = el; } }
     if (!rec) return;
     var bt = t.closest("button"); if (bt && bt !== rowEl && rowEl.contains(bt)) return;
+    if (t.closest("td.gx-act[data-opts],th.gx-colbtn")) return; // the ••• menu and ⚙ picker handle their own taps
     var hasEdit = [].some.call(rowEl.querySelectorAll("button"), function (x) { return x.textContent.trim() === "Edit"; });
     e.preventDefault(); e.stopImmediatePropagation();
     open("rec", { rec: rec, k: recKind(c, rec), where: c.where, farm: c.farm || null, tab: tab, hasEdit: hasEdit });
@@ -490,6 +505,8 @@
   }
   window.addEventListener("click", function (e) {
     if (isSM()) return;
+    var ds = e.target.closest && e.target.closest("#gsc-xp [data-sire]");
+    if (ds) { e.preventDefault(); e.stopImmediatePropagation(); try { window.dispatchEvent(new CustomEvent("gsc-tree", { detail: { name: ds.getAttribute("data-sire") } })); } catch (er) {} return; }
     var t = e.target, de = t.closest && t.closest("[data-ewe]");
     if (de) { e.preventDefault(); e.stopImmediatePropagation(); var from = cur ? { kind: cur.kind, id: cur.id } : null; var ew = eweFor(de.getAttribute("data-ewe")); if (ew) open("rec", eweCtx(ew), from); return; }
     if (document.documentElement.classList.contains("gsc-xp")) return; if (!t.closest || t.closest("button,input,select,textarea,a")) return;
@@ -511,7 +528,7 @@
     });
   }
   var st = document.createElement("style");
-  st.textContent = "#gsc-xp .wl-damtile{cursor:pointer;border-color:#3E64C8}#gsc-xp .wl-damtile .xp-v{text-decoration:underline dotted;text-underline-offset:4px}#gsc-xp .wl-damtile .xp-s{color:#1C3F99;font-weight:600}.wl-damlink{cursor:pointer}td.wl-damlink,div.wl-damlink>span:first-child~*,div.wl-damlink{text-decoration-line:underline;text-decoration-style:dotted;text-underline-offset:3px}div.wl-damlink>span:first-child{text-decoration:none;display:inline-block}";
+  st.textContent = "#gsc-xp .wl-money{color:#1F7A3A;font-weight:700}#gsc-xp .wl-damtile{cursor:pointer;border-color:#3E64C8}#gsc-xp .wl-damtile .xp-v{text-decoration:underline dotted;text-underline-offset:4px}#gsc-xp .wl-damtile .xp-s{color:#1C3F99;font-weight:600}.wl-damlink{cursor:pointer}td.wl-damlink,div.wl-damlink>span:first-child~*,div.wl-damlink{text-decoration-line:underline;text-decoration-style:dotted;text-underline-offset:3px}div.wl-damlink>span:first-child{text-decoration:none;display:inline-block}";
   document.head.appendChild(st);
   new MutationObserver(function () { if (!mk) mk = setTimeout(markDams, 300); }).observe(document.documentElement, { childList: true, subtree: true });
 })();

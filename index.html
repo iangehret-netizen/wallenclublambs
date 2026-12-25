@@ -115,18 +115,18 @@ var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(fu
   <script>
 (function(){
 var PHONE=matchMedia('(max-width:640px)');var MIN=10,MAX=14;
-var DEF={'EWE':['EWE','BRED','BUCK','EXP. LAMBING','EXP. KIDDING'],'DOE':['DOE','BRED','BUCK','EXP. KIDDING'],'TAG':['TAG','SEX','SIRE','SOLD','PRICE']};
+var DEF={'EWE':['EWE','BUCK','EXP. LAMBING'],'NAME':['NAME','BREED','LAMBS'],'DOE':['DOE','BRED','BUCK','EXP. KIDDING'],'TAG':['TAG','SEX','SIRE','SOLD','PRICE']};
 function heads(t){return [].map.call(t.querySelectorAll('thead th'),function(h){return (h.getAttribute('data-h')||(h.innerText||'').trim().toUpperCase())})}
 function key(hs){return 'wcl:phonecols:'+hs.filter(function(h){return h}).join('|')}
-function getShow(hs){var k=key(hs),v=null;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}if(v&&v.length)return v;var f=hs.filter(function(h){return h})[0];return DEF[f]||null}
-function apply(t){if(window.gscFL){var ths0=t.querySelectorAll('thead th');[].forEach.call(ths0,function(h){h.classList.remove('gx-ph')});t.querySelectorAll('tbody td.gx-ph').forEach(function(td){td.classList.remove('gx-ph')});var l0=ths0[ths0.length-1];if(l0)l0.classList.add('gx-colbtn');return}var ths=t.querySelectorAll('thead th');[].forEach.call(ths,function(h){if(!h.hasAttribute('data-h'))h.setAttribute('data-h',(h.innerText||'').trim().toUpperCase())});
+function getShow(hs){var k=key(hs),v=null;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}if(v&&v.length)return v;var hh=hs.filter(function(h){return h});var f=hh[0];return DEF[f]||(PHONE.matches?hh.slice(0,4):null)}
+function apply(t){if(window.gscFL&&!PHONE.matches){var ths0=t.querySelectorAll('thead th');[].forEach.call(ths0,function(h){h.classList.remove('gx-ph')});t.querySelectorAll('tbody td.gx-ph').forEach(function(td){td.classList.remove('gx-ph')});var l0=ths0[ths0.length-1];if(l0)l0.classList.add('gx-colbtn');return}var ths=t.querySelectorAll('thead th');[].forEach.call(ths,function(h){if(!h.hasAttribute('data-h'))h.setAttribute('data-h',(h.innerText||'').trim().toUpperCase())});
   var hs=heads(t);var show=getShow(hs);
   var hide=hs.map(function(h,i){return !!(show&&h&&show.indexOf(h)<0&&i>0)});
   [].forEach.call(ths,function(h,i){h.classList.toggle('gx-ph',hide[i])});
   t.querySelectorAll('tbody tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){var cs=td.colSpan||1;if(cs===1)td.classList.toggle('gx-ph',!!hide[i]);i+=cs})});
   var last=ths[ths.length-1];if(last)last.classList.add('gx-colbtn')}
 function wid(t){var w=Math.max(t.scrollWidth,t.offsetWidth,Math.ceil(t.getBoundingClientRect().width));t.querySelectorAll('tr').forEach(function(r,i){if(i<40)w=Math.max(w,r.scrollWidth,Math.ceil(r.getBoundingClientRect().width))});return w}
-function fit(t){var host=t.parentElement;if(!host)return;var avail=Math.min(host.clientWidth,document.documentElement.clientWidth-Math.max(0,host.getBoundingClientRect().left)*2);
+function fit(t){if(PHONE.matches){t.classList.remove('gx-fit-wrap','gx-fit-force');return}var host=t.parentElement;if(!host)return;var avail=Math.min(host.clientWidth,document.documentElement.clientWidth-Math.max(0,host.getBoundingClientRect().left)*2);
   t.classList.remove('gx-fit-wrap','gx-fit-force');var fs;
   for(fs=MAX;fs>=12;fs-=0.5){t.style.setProperty('--gxfs',fs+'px');if(wid(t)<=avail+1)return}
   t.classList.add('gx-fit-wrap');
@@ -140,16 +140,16 @@ var sheet=null;function closeSheet(){if(sheet){sheet.bd.remove();sheet.remove();
 function openPicker(t){closeSheet();var hs=heads(t);var k=key(hs);var cur=getShow(hs)||hs.slice();
   var s=document.createElement('div');s.className='gx-opts-menu gx-opts-sheet gx-colsheet';
   var bd=document.createElement('div');bd.className='gx-opts-backdrop';bd.onclick=closeSheet;s.bd=bd;
-  var h='<div class="gx-opts-grab"></div><div class="gx-opts-title">Columns on your phone</div><div class="gx-col-list">';
+  var h='<div class="gx-opts-grab"></div><div class="gx-opts-title">Details on your phone</div><div class="gx-col-list">';
   hs.forEach(function(x,i){if(!x)return;h+='<label class="gx-col-row"><input type="checkbox" data-c="'+x.replace(/"/g,'&quot;')+'"'+(i===0?' checked disabled':(cur.indexOf(x)>=0?' checked':''))+'><span>'+(/^(CTT|DOB|ADG|ID|M|F|AI|A\.I\.)$/.test(x)?x:x.charAt(0)+x.slice(1).toLowerCase())+'</span></label>'});
-  h+='</div><div class="gx-col-btns"><button type="button" class="gx-opts-item gx-opts-cancel" data-a="all">Show all</button><button type="button" class="gx-opts-item gx-col-done" data-a="done">Done</button></div><div class="gx-col-note">Text shrinks to fit. Pick fewer columns for bigger text.</div>';
+  h+='</div><div class="gx-col-btns"><button type="button" class="gx-opts-item gx-opts-cancel" data-a="all">Show all</button><button type="button" class="gx-opts-item gx-col-done" data-a="done">Done</button></div><div class="gx-col-note">The first one is the bold name. The rest show on the gray line under it.</div>';
   s.innerHTML=h;
   s.addEventListener('click',function(e){var b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();
     if(b.getAttribute('data-a')==='all'){s.querySelectorAll('input[data-c]').forEach(function(c){c.checked=true});return}
     var pick=[];s.querySelectorAll('input[data-c]').forEach(function(c){if(c.checked)pick.push(c.getAttribute('data-c'))});
     try{localStorage.setItem(k,JSON.stringify(pick))}catch(e){}closeSheet();all()});
   document.body.appendChild(bd);document.body.appendChild(s);sheet=s}
-document.addEventListener('click',function(e){if(!PHONE.matches)return;var th=e.target.closest&&e.target.closest('.gx-body table thead th.gx-colbtn');if(!th)return;if(th.closest('table[data-v90g]'))return;e.preventDefault();e.stopPropagation();openPicker(th.closest('table'))},true);
+document.addEventListener('click',function(e){if(!PHONE.matches)return;var th=e.target.closest&&e.target.closest('.gx-body table thead th.gx-colbtn');if(!th)return;e.preventDefault();e.stopImmediatePropagation();openPicker(th.closest('table'))},true);
 })();
   </script>
   <!-- v75: on phones, each row's buttons fold into one "Options" pill with a drop-down menu -->
@@ -168,7 +168,7 @@ document.addEventListener('click',function(e){if(!PHONE.matches)return;var th=e.
 (function(){
 var MODE=window.GX_OPTS_MODE||'drop';var PHONE=matchMedia('(max-width:640px)');PHONE.addEventListener&&PHONE.addEventListener('change',function(){mark()});
 var NAMES={'lucide-pencil':'Edit','lucide-trash-2':'Delete','lucide-trash2':'Delete','lucide-copy':'Copy','lucide-calendar':'Add to Calendar'};
-function label(b){var t=(b.innerText||'').replace(/\s+/g,' ').trim();if(t==='⧉')return 'Copy';if(/^\+\s*Cal$/i.test(t))return 'Add to Calendar';if(t)return t;var s=b.querySelector('svg');if(s){var c=s.getAttribute('class')||'';for(var k in NAMES)if(c.indexOf(k)>=0)return NAMES[k]}return b.title||'Action'}
+function label(b){var t=(b.innerText||'').replace(/\s+/g,' ').trim();if(b.closest('td.gx-xact')){if(/^active$/i.test(t))return 'Make inactive (now Active)';if(/^inactive$/i.test(t))return 'Make active (now Inactive)'}if(t==='⧉')return 'Copy';if(/^\+\s*Cal$/i.test(t))return 'Add to Calendar';if(t)return t;var s=b.querySelector('svg');if(s){var c=s.getAttribute('class')||'';for(var k in NAMES)if(c.indexOf(k)>=0)return NAMES[k]}return b.title||'Action'}
 function mark(){document.querySelectorAll('.gx-body table td.gx-act').forEach(function(td){var n=td.querySelectorAll('button').length;if(n>=1&&PHONE.matches){if(!td.hasAttribute('data-opts'))td.setAttribute('data-opts','')}else if(td.hasAttribute('data-opts'))td.removeAttribute('data-opts')})}
 var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(function(){q=0;mark()})}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 var PASS=0;var menu=null;function close(){if(menu){if(menu._bd)menu._bd.remove();menu.remove();menu=null;document.querySelectorAll('td[data-open]').forEach(function(t){t.removeAttribute('data-open')})}}
@@ -180,7 +180,7 @@ document.addEventListener('click',function(e){
   if(!td){close();return}
   e.preventDefault();e.stopPropagation();var was=td.hasAttribute('data-open');close();if(was)return;
   td.setAttribute('data-open','');
-  var btns=[].slice.call(td.querySelectorAll('button'));
+  var btns=[].slice.call(td.closest('tr').querySelectorAll('td.gx-xact button')).concat([].slice.call(td.querySelectorAll('button')));
   menu=document.createElement('div');menu.className='gx-opts-menu gx-opts-'+MODE;
   var h='';if(MODE==='sheet')h+='<div class="gx-opts-grab"></div><div class="gx-opts-title">'+rowTitle(td).replace(/</g,'&lt;')+'</div>';
   menu.innerHTML=h;
@@ -249,6 +249,7 @@ addEventListener('scroll',function(){if(menu&&!menu.classList.contains('gx-opts-
   <script src="./quickentry.js"></script>
   <script src="./herdpage.js"></script>
   <script src="./wnav.js"></script>
+  <script src="./phonerows.js"></script>
   <script src="./cleanup.js"></script>
   <script>
     // Registers the service worker so the app shell (HTML/CSS/JS/icons) is cached
