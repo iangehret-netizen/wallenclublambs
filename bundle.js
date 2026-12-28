@@ -801,7 +801,7 @@ window.gscOfSave=function(id,fn){return gxOfSave(id,fn)};window.gscOfData=functi
 function ofLotYear(s,l){var sy=gxYear(s.date),m=/^(\d{2})\d{2,}/.exec(String(l.tag||"").trim()),ty=m?String(2000+ +m[1]):"";if(sy&&ty&&Math.abs(+ty-+sy)<=1)return ty;return sy||gxYear(l.dob)||""}
 function ofSalesToRoster(x){var added=0;x.roster=x.roster||[];x.years=x.years||[];
   (x.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){var y=ofLotYear(s,l);if(!y)return;var key=s.id+":"+l.id,t=gxNorm(l.tag);
-    if(x.roster.some(function(r){return r.fromLot===key||(t&&r.year===y&&(gxNorm(r.farmTag)===t||gxNorm(r.scrapieTag)===t))}))return;
+    if(x.roster.some(function(r){return r.fromLot===key||(l.fromRoster&&r.id===l.fromRoster)||(t&&r.year===y&&(gxNorm(r.farmTag)===t||gxNorm(r.scrapieTag)===t))}))return;
     var note=l.comments||"";
     x.roster.push({id:Nr(),year:y,farmTag:l.tag||"",scrapieTag:"",sex:l.sex||"",breed:l.breed||"",sire:l.sire||"",dam:l.damTag||"",showmen:(l.showmen||[]).slice(),notes:note,fromLot:key,soldTo:l.soldTo||""});
     if(x.years.indexOf(y)<0)x.years.push(y);added++})});return added}
@@ -893,7 +893,32 @@ function GxOfRoster(p){var d=p.data,ys=ge.useState(function(){var v=gxS.vals["gx
 /* ---------- Other Farms: Sales ---------- */
 function ofLotFields(d,sale){return[{k:"lot",l:"Lot Number",im:"numeric"},{k:"tag",l:"Tag Number"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"dob",l:"DOB",t:"dob"},{k:"sire",l:"Sire",list:ofSires(d)},{k:"damTag",l:"Dam Tag",list:ofEweOpts(d)},{k:"damSire",l:"Dam Sire",list:ofSires(d)},{k:"finalPrice",l:"Final Sale Price",im:"decimal",ph:"$"},{k:"soldTo",l:"Sold To"},{k:"comments",l:"Comments",t:"area",wide:1}]}
 function ofLotField(d){return function(k,x,n,o){if(k==="damTag"){var e=ofEweFor(d,x),old=ofEweFor(d,o.damTag);if(e&&e.sire&&(!o.damSire||(old&&old.sire===o.damSire)))n.damSire=e.sire}return n}}
-function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:ofsale"]||{y:null,s:null};gxS.vals["gx:ofsale"]=null;return v}),nav=ns[0],setNav=ns[1],fv=ge.useState(!1),fav=fv[0],setFav=fv[1],es=ge.useState(null),editSale=es[0],setEditSale=es[1],el=ge.useState(null),editLot=el[0],setEditLot=el[1],ims=ge.useState(!1),imp=ims[0],setImp=ims[1],bk=ge.useState(null),bulk=bk[0],setBulk=bk[1];
+function GxRosterPick(p){var d=p.data,sale=p.sale,ros=(d.roster||[]),yrs=[];ros.forEach(function(r){if(r.year&&yrs.indexOf(String(r.year))<0)yrs.push(String(r.year))});yrs.sort(function(a,b){return ofCmp(b,a)});
+  var sy=gxYear(sale.date)||"",def=yrs.indexOf(sy)>=0?sy:(yrs.indexOf(String(+sy+1))>=0?String(+sy+1):(yrs[0]||"")),
+    ys=ge.useState(def),yr=ys[0],setYr=ys[1],ps=ge.useState({}),pick=ps[0],setPick=ps[1],ls=ge.useState(p.next),first=ls[0],setFirst=ls[1];
+  var inSale={};(sale.lots||[]).forEach(function(l){if(l.fromRoster)inSale["r:"+l.fromRoster]=1;var t=gxNorm(l.tag);if(t)inSale["t:"+t]=1});
+  var list=ros.filter(function(r){return String(r.year||"")===yr}),tagOf=function(r){return r.farmTag||r.scrapieTag||r.nickname||""},
+    used=function(r){return inSale["r:"+r.id]||(gxNorm(tagOf(r))&&inSale["t:"+gxNorm(tagOf(r))])},open_=list.filter(function(r){return!used(r)}),
+    chosen=open_.filter(function(r){return pick[r.id]}),start=parseInt(first,10);
+  var lotNo={};chosen.forEach(function(r,i){lotNo[r.id]=isFinite(start)?String(start+i):""});
+  function all(on){var o={};if(on)open_.forEach(function(r){o[r.id]=1});setPick(o)}
+  var btn={minHeight:44,padding:"0 16px",borderRadius:999,fontWeight:700,fontSize:15,border:"1.5px solid #1C3F99",background:"#fff",color:"#1C3F99"};
+  return gxE("div",{style:{position:"fixed",inset:0,zIndex:9000,background:"rgba(10,12,16,.55)",display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"calc(14px + env(safe-area-inset-top)) 10px 14px",overflowY:"auto"},onClick:function(e){if(e.target===e.currentTarget)p.onClose()}},
+    gxE("div",{style:{background:"#fff",borderRadius:18,width:"100%",maxWidth:560,padding:16,boxSizing:"border-box",boxShadow:"0 12px 40px rgba(0,0,0,.35)"}},
+      gxE("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:10}},gxE("div",{style:{fontSize:20,fontWeight:800,color:"#0F1115"}},"Add from Lamb Roster"),gxE("button",{type:"button",onClick:p.onClose,style:btn},"Cancel")),
+      gxE("div",{style:{fontSize:14,color:"#5B6270",marginBottom:10,lineHeight:1.4}},"Check the lambs going in this sale. They become lots in roster order, numbered from the first lot number."),
+      gxE("div",{style:{display:"flex",gap:10,flexWrap:"wrap",marginBottom:10}},
+        gxE("label",{style:{fontSize:12,fontWeight:700,color:"#5B6270",letterSpacing:".06em",textTransform:"uppercase"}},"Roster year",gxE("select",{value:yr,onChange:function(e){setYr(e.target.value);setPick({})},style:{display:"block",marginTop:4,height:44,fontSize:16,padding:"0 10px",border:"1px solid #CDD3DD",borderRadius:10,background:"#fff",color:"#0F1115"}},yrs.map(function(y){return gxE("option",{key:y,value:y},y)}))),
+        gxE("label",{style:{fontSize:12,fontWeight:700,color:"#5B6270",letterSpacing:".06em",textTransform:"uppercase"}},"First lot number",gxE("input",{value:first,inputMode:"numeric",onChange:function(e){setFirst(e.target.value)},style:{display:"block",marginTop:4,height:44,width:120,fontSize:16,padding:"0 10px",border:"1px solid #CDD3DD",borderRadius:10,boxSizing:"border-box",color:"#0F1115"}}))),
+      gxE("div",{style:{display:"flex",gap:8,marginBottom:8}},gxE("button",{type:"button",onClick:function(){all(!0)},style:btn},"Select all ("+open_.length+")"),gxE("button",{type:"button",onClick:function(){all(!1)},style:btn},"Clear")),
+      list.length===0?gxE("div",{style:{padding:"16px 0",color:"#5B6270"}},"No lambs on the "+yr+" roster."):
+      gxE("div",null,list.map(function(r){var u=used(r),on=!!pick[r.id];
+        return gxE("label",{key:r.id,style:{display:"flex",alignItems:"center",gap:12,minHeight:52,padding:"6px 2px",borderTop:"1px solid #E6E9EF",opacity:u?.5:1,cursor:u?"default":"pointer"}},
+          gxE("input",{type:"checkbox",checked:u?!0:on,disabled:!!u,onChange:function(){var o=Object.assign({},pick);if(o[r.id])delete o[r.id];else o[r.id]=1;setPick(o)},style:{width:24,height:24,flexShrink:0,accentColor:"#1C3F99"}}),
+          gxE("div",{style:{flex:1,minWidth:0}},gxE("div",{style:{fontWeight:700,fontSize:16,color:"#0F1115"}},(tagOf(r)||"No tag")+(r.sex?" · "+r.sex:"")),gxE("div",{style:{fontSize:13,color:"#5B6270",overflowWrap:"anywhere"}},u?"Already in this sale":[r.breed,r.sire?"by "+r.sire:"",r.dam?"out of "+r.dam:""].filter(Boolean).join(" · ")||"—")),
+          on&&lotNo[r.id]?gxE("div",{style:{fontWeight:800,fontSize:14,color:"#1C3F99",whiteSpace:"nowrap"}},"Lot "+lotNo[r.id]):null)})),
+      gxE("button",{type:"button",disabled:!chosen.length,onClick:function(){p.onAdd(chosen,start)},style:{display:"block",width:"100%",marginTop:14,minHeight:52,borderRadius:999,border:0,fontWeight:800,fontSize:16,color:"#fff",background:chosen.length?"linear-gradient(180deg,#3E64C8,#1C3F99)":"#AEB6C6"}},chosen.length?"Add "+chosen.length+" lot"+(chosen.length>1?"s":""):"Check lambs to add")))}
+function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:ofsale"]||{y:null,s:null};gxS.vals["gx:ofsale"]=null;return v}),nav=ns[0],setNav=ns[1],fv=ge.useState(!1),fav=fv[0],setFav=fv[1],es=ge.useState(null),editSale=es[0],setEditSale=es[1],el=ge.useState(null),editLot=el[0],setEditLot=el[1],ims=ge.useState(!1),imp=ims[0],setImp=ims[1],bk=ge.useState(null),bulk=bk[0],setBulk=bk[1],rp=ge.useState(!1),rpick=rp[0],setRpick=rp[1];
   var sales=(d.sales||[]).filter(function(s){return!wlBF()||s.id===nav.s||(s.lots||[]).some(function(l){return wlMatch(l.breed||wlEweBreed(l.damTag))})}).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||ofCmp(a.name,b.name)}),babies=ofRosterBabies(d);
   function sy(s){return gxYear(s.date)||"No date"}
   function favs(s){return(s.lots||[]).filter(function(l){return l.fav}).length}
@@ -908,6 +933,10 @@ function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:
     p.save(function(x){var sl=x.sales.filter(function(z){return z.id===nav.s})[0];if(!sl)return x;sl.lots=sl.lots||[];
       tags.forEach(function(t,i){var l={id:Nr(),lot:String(start+i),tag:t,sex:v.sex||"",breed:v.breed||"",dob:v.dob||"",sire:v.sire||"",damTag:v.damTag||"",damSire:v.damSire||"",finalPrice:"",soldTo:"",comments:v.comments||"",fav:!1,showmen:[]};sl.lots.push(l)});return x});
     setBulk(null)}
+  function addFromRoster(list,start){if(!isFinite(start))start=parseInt(nextLot(),10);
+    p.save(function(x){var sl=x.sales.filter(function(z){return z.id===nav.s})[0];if(!sl)return x;sl.lots=sl.lots||[];
+      list.forEach(function(r,i){var dm=r.dam||"",ew=ofEweFor(x,dm);sl.lots.push({id:Nr(),lot:String(start+i),tag:r.farmTag||r.scrapieTag||r.nickname||"",sex:r.sex||"",breed:r.breed||"",dob:r.dob||"",sire:r.sire||"",damTag:dm,damSire:(ew&&ew.sire)||"",finalPrice:"",soldTo:"",comments:"",fav:!1,showmen:(r.showmen||[]).slice(),fromRoster:r.id})});return x});
+    setRpick(!1)}
   function delLot(l){if(!confirm("Delete lot "+(l.lot||"")+"?"))return;p.save(function(x){var s=x.sales.filter(function(z){return z.id===nav.s})[0];if(s)s.lots=(s.lots||[]).filter(function(z){return z.id!==l.id});return x})}
   function star(l){p.save(function(x){var s=x.sales.filter(function(z){return z.id===nav.s})[0];(s&&s.lots||[]).forEach(function(z){if(z.id===l.id)z.fav=!z.fav});return x})}
   var favBtn=gxChip((fav?"★ ":"☆ ")+"Favorites only",fav,function(){setFav(!fav)});
@@ -921,14 +950,14 @@ function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:
       gxE("div",{className:"flex items-start justify-between gap-2 flex-wrap mb-1"},gxE("div",null,ofBig([sale.name,gxFmt(sale.date)].filter(Boolean).join("  ")),sale.platform?gxE("div",{className:"text-[11px] text-neutral-500 mt-0.5"},sale.platform):null),
         gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Edit Sale",function(){setEditSale(sale)}),gxBtn("Delete",function(){delSale(sale)},{danger:!0}))),
       gxE("div",{className:"text-[11px] text-neutral-500 mb-3"},(sale.lots||[]).length+" lots · "+favs(sale)+" favorite"+(favs(sale)===1?"":"s")+(fin.length?" · "+fin.length+" sold, total "+ofMoney(tot)+", avg "+ofMoney(tot/fin.length):"")),
-      gxE("div",{className:"flex items-center justify-between gap-2 mb-3 flex-wrap"},favBtn,gxE("div",{className:"flex gap-2 flex-wrap"},gxE(tt,{variant:"outline",onClick:function(){setImp(!0)}},"Import PDF / Photos"),gxE(tt,{variant:"outline",onClick:function(){setBulk({lot:nextLot()})}},"+ Add Several Lots"),gxE(tt,{onClick:function(){setEditLot({showmen:[],lot:nextLot()})}},"+ Add Lot"))),
+      gxE("div",{className:"flex items-center justify-between gap-2 mb-3 flex-wrap"},favBtn,gxE("div",{className:"flex gap-2 flex-wrap"},gxE(tt,{variant:"outline",onClick:function(){setImp(!0)}},"Import PDF / Photos"),gxE(tt,{variant:"outline",onClick:function(){setRpick(!0)}},"+ Add from Lamb Roster"),gxE(tt,{variant:"outline",onClick:function(){setBulk({lot:nextLot()})}},"+ Add Several Lots"),gxE(tt,{onClick:function(){setEditLot({showmen:[],lot:nextLot()})}},"+ Add Lot"))),
       lots.length===0?ofEmpty(fav?"No favorites in this sale yet.":"No lots yet. Tap Add Lot."):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},lots.map(function(l){var sib=ofSibs(babies,"s:"+sale.id+":"+l.id);
-        return ofCard(l.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((l.lot?"Lot "+l.lot:"Lot —")+(l.tag?"  ·  Tag "+l.tag:""))),
+        return ofCard(l.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("button",{type:"button",onClick:function(){setEditLot(l)},"aria-label":"Edit lot "+(l.lot||""),style:{background:"none",border:0,padding:0,textAlign:"left",cursor:"pointer",minHeight:44}},ofBig((l.lot?"Lot "+l.lot:"Lot —")+(l.tag?"  ·  Tag "+l.tag:"")),gxE("div",{style:{fontSize:12,fontWeight:600,color:"#3E64C8",marginTop:1}},"Tap to edit ›")),
             gxE("button",{type:"button","aria-label":"Favorite",onClick:function(){star(l)},style:{fontSize:26,lineHeight:1,color:l.fav?Qe:"#C9C4B8",padding:"0 2px"}},l.fav?"★":"☆")),
           ofSibBadges(sib,p.goEwe),
           gxE("div",{key:"b",className:"mt-1 grid grid-cols-2 gap-1"},ofKV("Sex",l.sex),ofKV("Breed",l.breed),ofKV("DOB",gxFmt(l.dob)),ofKV("Sire",l.sire),ofKV("Dam Tag",l.damTag),ofKV("Dam Sire",l.damSire),ofKV("Final",l.finalPrice&&ofMoney(l.finalPrice)),ofKV("Sold To",l.soldTo)),
           l.comments?gxE("div",{key:"c",className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},l.comments):null,
-          gxE("div",{key:"a",className:"flex justify-end mt-2"},gxLRPill([["Duplicate (next lot)",function(){dupLot(l)}],["Copy",function(){gxClipCopy(l,"Sale Lot")}],["Edit",function(){setEditLot(l)},"edit"],["Delete",function(){delLot(l)},"del"]],{right:!0}))])})),lotForm,bulkForm,saleForm,imp&&gxE(GxOfImport,{mode:"lots",__pre:imp&&imp.pre,data:d,sale:sale,save:p.save,onClose:function(){setImp(!1)}}))}
+          gxE("div",{key:"a",className:"flex justify-end mt-2"},gxLRPill([["Duplicate (next lot)",function(){dupLot(l)}],["Copy",function(){gxClipCopy(l,"Sale Lot")}],["Edit",function(){setEditLot(l)},"edit"],["Delete",function(){delLot(l)},"del"]],{right:!0}))])})),lotForm,bulkForm,rpick&&gxE(GxRosterPick,{data:d,sale:sale,next:nextLot(),onClose:function(){setRpick(!1)},onAdd:addFromRoster}),saleForm,imp&&gxE(GxOfImport,{mode:"lots",__pre:imp&&imp.pre,data:d,sale:sale,save:p.save,onClose:function(){setImp(!1)}}))}
   var groups={};sales.forEach(function(s){(groups[sy(s)]=groups[sy(s)]||[]).push(s)});
   var yrs=Object.keys(groups).sort(function(a,b){return a==="No date"?1:b==="No date"?-1:ofCmp(b,a)});
   if(nav.y&&groups[nav.y]){var ss=groups[nav.y].filter(function(s){return!fav||favs(s)});
