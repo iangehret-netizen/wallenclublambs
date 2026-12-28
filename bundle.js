@@ -830,8 +830,8 @@ function wlBuckKeys(s){var k=wlSireKey(s);if(!k)return[];var out=[k];(typeof wlB
 function wlSameSire(a,b){var A=wlBuckKeys(a),B=wlBuckKeys(b);if(!A.length||!B.length)return!1;return A.some(function(x){return B.some(function(y){return x===y||(Math.min(x.length,y.length)>=5&&(x.indexOf(y)===0||y.indexOf(x)===0))})})}
 function ofSibs(all,uid){var me=all.filter(function(b){return b.uid===uid})[0];if(!me||!me.damKey)return null;var full={},half={},lit={},s=me.sire,y=String(me.year||"");
   all.forEach(function(b){if(b.uid===uid||b.lk===me.lk||b.damKey!==me.damKey)return;var by=String(b.year||""),same=wlSameSire(s,b.sire);
-    if(y&&by===y){if(same)lit[b.lk]=lit[b.lk]||b;return}
-    if(y&&by&&ofCmp(by,y)<0){if(same)full[b.lk]=full[b.lk]||b;else half[b.lk]=half[b.lk]||b}});
+    if(y&&by===y){if(same)lit[b.lk]=lit[b.lk]||b;else half[b.lk]=half[b.lk]||b;return}
+    if(y&&by){if(same)full[b.lk]=full[b.lk]||b;else half[b.lk]=half[b.lk]||b}});
   var V=function(o){return Object.keys(o).map(function(k){return o[k]}).sort(function(a,c){return ofCmp(c.year,a.year)||ofCmp(a.tag,c.tag)})},F=Object.keys(full).length,H=Object.keys(half).length,L=Object.keys(lit).length;
   return F||H||L?{full:F,half:H,litter:L?L+1:0,damKey:me.damKey,me:me,fullL:V(full),halfL:V(half),litL:V(lit)}:null}
 function ofLitterName(n){return{2:"Twin",3:"Triplet",4:"Quad",5:"Quint"}[n]||(n+" in litter")}
@@ -1475,7 +1475,7 @@ function WlSibPop(){var sib=useGx("gx:sibpop",null);if(!sib)return null;var clos
   function grp(t,l){return l&&l.length?gxE("div",{className:"mb-3"},gxE("div",{className:"gx-sub text-[11px] uppercase tracking-wider mb-1",style:{color:Qe,fontWeight:700}},t+" ("+l.length+")"),gxE("div",{className:"space-y-1.5"},l.map(lamb))):null}
   return gxE(GxModal,{onClose:close,width:560},gxE("div",{className:"flex items-center justify-between mb-1"},gxE(mn,null,"Sibs of "+(me.tag?"Tag "+me.tag:"this lamb")),gxBtn("Close",close)),
     gxE("div",{className:"text-xs text-neutral-500 mb-3"},[me.year,gxPedLine(me.sire,me.dam)].filter(Boolean).join(" · ")+" — from the Lamb Roster",me.sire?gxE("span",{className:"ml-2"},gxTreeBtn(me.sire,"Sire tree")):null),
-    grp(ofLitterName((sib.litL||[]).length+1),sib.litL),grp("Full sibs, earlier years",sib.fullL),grp("Half sibs, earlier years (same dam, other sire)",sib.halfL),
+    grp(ofLitterName((sib.litL||[]).length+1),sib.litL),grp("Full sibs, older and younger",sib.fullL),grp("Half sibs (same dam, other sire)",sib.halfL),
     gxE("div",{className:"flex justify-end mt-2"},gxBtn("Open dam in Lambing Records",function(){close();wlGoEwe(sib.damKey)})))}
 
 /* ---- v20: Check for Repeats = same tag with a different sire or dam, inside the same tab ---- */
