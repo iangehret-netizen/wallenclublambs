@@ -813,7 +813,7 @@ function ofCmp(a,b){return String(a||"").localeCompare(String(b||""),void 0,{num
 
 /* ---------- lambs / ewes / sibs ---------- */
 function ofEweFor(d,txt){var n=gxNorm(txt);if(!n)return null;var e=d.ewes||[];return e.filter(function(x){return gxNorm(x.tag)===n})[0]||e.filter(function(x){return gxNorm(x.name)===n})[0]||e.filter(function(x){return(x._alt||[]).some(function(a){return gxNorm(a)===n})})[0]||null}
-function ofDamKey(d,txt){var e=ofEweFor(d,txt);return e?"e:"+e.id:(gxNorm(txt)?"t:"+gxNorm(txt):"")}
+function ofDamKey(d,txt){txt=String(txt||"").replace(/\s*\(.*\)\s*$/,"").trim();var e=ofEweFor(d,txt);return e?"e:"+e.id:(gxNorm(txt)?"t:"+gxNorm(txt):"")}
 function ofBabies(d){var out=[];
   (d.lambing||[]).forEach(function(l){out.push({uid:"l:"+l.id,src:"lambing",ref:l,tag:l.tag,sex:l.sex,breed:l.breed,dob:l.dob,sire:l.sire,dam:l.dam,year:gxYear(l.dob)||"",from:"Lambing Records"})});
   var lotKeys={},lotTags={};(d.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){lotKeys[s.id+":"+l.id]=1;var t=gxNorm(l.tag),y=gxYear(s.date)||gxYear(l.dob)||"";if(t)lotTags[y+"|"+t]=1})});
@@ -883,7 +883,7 @@ function GxOfRoster(p){var d=p.data,ys=ge.useState(function(){var v=gxS.vals["gx
     adding&&gxE("div",{className:"flex gap-2 mb-4"},gxE(Re,{value:newYr,onChange:function(e){setNewYr(e.target.value)},placeholder:String(new Date().getFullYear()),inputMode:"numeric",onKeyDown:function(e){if(e.key==="Enter")addYear()}}),gxE(tt,{onClick:addYear},"Add")),
     years.length===0?ofEmpty("No years yet. Tap Add Year to start a group — lots from Sales fill in their year on their own."):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},years.map(function(y){var n=(d.roster||[]).filter(function(r){return r.year===y&&wlMatch(r.breed||wlEweBreed(r.dam))}).length;
       return gxE("button",{key:y,type:"button",onClick:function(){setYr(y)},className:"p-3 text-left flex items-center justify-between",style:{background:$t,border:"1px solid "+He,borderRadius:"10px"}},ofBig(y),gxE("span",{className:"text-xs",style:{color:Qe,fontWeight:600}},n+" lamb"+(n===1?"":"s")+" ›"))})));
-  var list=(d.roster||[]).filter(function(r){return r.year===yr&&wlMatch(r.breed||wlEweBreed(r.dam))}).sort(function(a,b){return ofCmp(a.farmTag,b.farmTag)}),rbab=ofRosterBabies(d);
+  var list=(d.roster||[]).filter(function(r){return r.year===yr&&wlMatch(r.breed||wlEweBreed(r.dam))}).sort(function(a,b){return ofCmp(a.farmTag,b.farmTag)}),rbab=wlSibPool(d);
   return gxE(Gn,null,gxE("div",{className:"flex items-center justify-between gap-2 mb-1 flex-wrap"},ofBack("All years",function(){setYr(null)}),years.length>1?gxE("select",{"aria-label":"Year",value:yr,onChange:function(e){setYr(e.target.value)},className:"px-2 py-1 text-sm outline-none bg-white mb-3",style:{border:"1px solid "+Qe,borderRadius:"10px",color:Ge,fontWeight:600}},years.map(function(y){return gxE("option",{key:y,value:y},y)})):null),
     gxE("div",{className:"flex items-center justify-between mb-4 gap-2 flex-wrap"},ofBig(yr+" Lamb Roster"),gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Rename",function(){renYear(yr)}),gxBtn("Delete",function(){delYear(yr)},{danger:!0}),gxE(tt,{variant:"outline",onClick:function(){setImpR(!0)}},"Import PDF / Photos"),gxE(tt,{onClick:function(){setEdit({year:yr,showmen:[]})}},"+ Add Lamb"))),
     list.length===0?ofEmpty("No lambs in "+yr+" yet."):!0?gxLRList(list,d,setEdit,del,yr):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},list.map(function(r){var ew=ofEweFor(d,r.dam);
@@ -919,7 +919,7 @@ function GxRosterPick(p){var d=p.data,sale=p.sale,ros=(d.roster||[]),yrs=[];ros.
           on&&lotNo[r.id]?gxE("div",{style:{fontWeight:800,fontSize:14,color:"#1C3F99",whiteSpace:"nowrap"}},"Lot "+lotNo[r.id]):null)})),
       gxE("button",{type:"button",disabled:!chosen.length,onClick:function(){p.onAdd(chosen,start)},style:{display:"block",width:"100%",marginTop:14,minHeight:52,borderRadius:999,border:0,fontWeight:800,fontSize:16,color:"#fff",background:chosen.length?"linear-gradient(180deg,#3E64C8,#1C3F99)":"#AEB6C6"}},chosen.length?"Add "+chosen.length+" lot"+(chosen.length>1?"s":""):"Check lambs to add")))}
 function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:ofsale"]||{y:null,s:null};gxS.vals["gx:ofsale"]=null;return v}),nav=ns[0],setNav=ns[1],fv=ge.useState(!1),fav=fv[0],setFav=fv[1],es=ge.useState(null),editSale=es[0],setEditSale=es[1],el=ge.useState(null),editLot=el[0],setEditLot=el[1],ims=ge.useState(!1),imp=ims[0],setImp=ims[1],bk=ge.useState(null),bulk=bk[0],setBulk=bk[1],rp=ge.useState(!1),rpick=rp[0],setRpick=rp[1];
-  var sales=(d.sales||[]).filter(function(s){return!wlBF()||s.id===nav.s||(s.lots||[]).some(function(l){return wlMatch(l.breed||wlEweBreed(l.damTag))})}).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||ofCmp(a.name,b.name)}),babies=ofRosterBabies(d);
+  var sales=(d.sales||[]).filter(function(s){return!wlBF()||s.id===nav.s||(s.lots||[]).some(function(l){return wlMatch(l.breed||wlEweBreed(l.damTag))})}).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||ofCmp(a.name,b.name)}),babies=wlSibPool(d);
   function sy(s){return gxYear(s.date)||"No date"}
   function favs(s){return(s.lots||[]).filter(function(l){return l.fav}).length}
   var platforms=[];(d.sales||[]).forEach(function(s){if(s.platform&&platforms.indexOf(s.platform)<0)platforms.push(s.platform)});
@@ -1295,6 +1295,14 @@ function wlMoveHerd(id,dir,list){var i=list.findIndex(function(s){return s.id===
 function wlCanMove(id,dir,list){var i=list.findIndex(function(s){return s.id===id}),j=dir==="up"?i-1:i+1;return i>=0&&j>=0&&j<list.length&&wlEweYear(list[i])===wlEweYear(list[j])&&wlRecGrp(list[i])===wlRecGrp(list[j])}
 /* ---- Twin / sib labels look only at the Lamb Roster (and the sale lots that fill it) ---- */
 function ofRosterBabies(d){return ofBabies(d).filter(function(b){return b.src==="roster"||b.src==="sale"})}
+/* v53: sib badges also look at Herd › Lambing Records, Herd Roster and Sold / Removed (each animal once, matched by tag) */
+function wlCropYear(tag,dob){var m=/^(\d{2})\d{3,}$/.exec(String(tag||"").trim());if(m)return String(2000+ +m[1]);var x=/^(\d{4})-(\d{1,2})/.exec(String(dob||""));if(x)return String(+x[1]+(+x[2]>=7?1:0));return gxYear(dob)||""}
+function wlSibPool(d){var base=ofRosterBabies(d),seen={};base.forEach(function(b){var t=gxNorm(b.tag);if(t)seen[t]=1});
+  var recs=[];try{recs=wlAllRecs(!0)}catch(e){}
+  recs.forEach(function(x){if(x.tab!=="lambing"&&x.tab!=="roster"&&x.tab!=="soldewes")return;var rc=x.rec||{},t=gxNorm(x.tag);if(!x.dam||(t&&seen[t]))return;if(t)seen[t]=1;
+    var b={uid:"h:"+x.tab+":"+x.sid+":"+rc.id,src:"herd",ref:rc,tag:x.tag,sex:rc.sex,breed:rc.breed,dob:rc.dob||rc.birthdate||"",sire:x.sire,dam:x.dam,year:wlCropYear(x.tag,rc.dob||rc.birthdate),from:WL_TABN[x.tab]||x.tab};
+    b.damKey=ofDamKey(d,b.dam);b.lk=t&&b.year?b.year+"|"+t:b.uid;base.push(b)});
+  return base}
 /* ---- every record in every section, for the repeats check and the search bar ---- */
 var WL_TABN={roster:"Herd Roster",soldewes:"Sold / Removed",lambroster:"Lamb Roster",lambing:"Lambing Records",sales:"Sales"};
 function wlAllRecs(withHerd){var out=[];wlSecs().forEach(function(s){var herd=s.id==="herd";if(herd&&!withHerd)return;
@@ -2227,7 +2235,7 @@ function gxLRList(list,d,setEdit,del,yr){
     gxE("div",{style:{fontSize:10.5,letterSpacing:".12em",textTransform:"uppercase",color:"#1C3F99",fontWeight:700}},k),
     gxE("div",{style:{fontSize:22,fontWeight:800,color:"#0F1115",marginTop:2}},v),
     gxE("div",{style:{fontSize:12,color:"#5B6270"}},s))};
-  var nf=window.gscLambNameFirst&&window.gscLambNameFirst(),rbab=[];try{rbab=ofRosterBabies(d)}catch(e){}
+  var nf=window.gscLambNameFirst&&window.gscLambNameFirst(),rbab=[];try{rbab=wlSibPool(d)}catch(e){}
   return gxE("div",null,
     gxE("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginBottom:14}},
       tile("Lambs",list.length,yr+" roster"),tile("Ewes · Rams",ewes+" · "+rams,"ewe · ram lambs"),tile("Sold · Unsold",sold+" · "+(list.length-sold),sold?"sold so far":"none sold yet")),
