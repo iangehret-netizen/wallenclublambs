@@ -797,13 +797,31 @@ function gxOfData(id){if(!id)return null;var k=gxOfKey(id);if(Object.prototype.h
   return null}
 function useOf(id){useGx(id?gxOfKey(id):"gx:none",null);return gxOfData(id)}
 window.gscOfSave=function(id,fn){return gxOfSave(id,fn)};window.gscOfData=function(id){return gxOfData(id)};function gxOfSave(id,fn){var cur=Object.assign(gxOfBlank(),gxOfData(id)||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;gxOfSoldSync(cur,n);ofSalesToRoster(n);gxSet(gxOfKey(id),n)}
-/* v61: sale lots are copied into the Roster year of the sale (one way, add-only) */
+/* v61: sale lots are copied into the Roster year of the sale (v55: kept matched both ways) */
 function ofLotYear(s,l){var sy=gxYear(s.date),m=/^(\d{2})\d{2,}/.exec(String(l.tag||"").trim()),ty=m?String(2000+ +m[1]):"";if(sy&&ty&&Math.abs(+ty-+sy)<=1)return ty;return sy||gxYear(l.dob)||""}
+/* v55: a sale lot and its roster lamb stay matched both ways (tag, sex, breed, sire, dam; year follows the lot).
+   _lk keeps the last matched values of each side; whichever side changed since then is copied over. Gaps already there are left as-is. */
+var OF_LK=[["farmTag","tag"],["sex","sex"],["breed","breed"],["sire","sire"],["dam","damTag"]];
+function ofLkV(v){return String(v==null?"":v).trim()}
+function ofLkSnap(l,r,y){var a={year:y},b={};OF_LK.forEach(function(p){a[p[1]]=ofLkV(l[p[1]]);b[p[0]]=ofLkV(r[p[0]])});return{s:a,r:b}}
 function ofSalesToRoster(x){var added=0;x.roster=x.roster||[];x.years=x.years||[];
   (x.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){var y=ofLotYear(s,l);if(!y)return;var key=s.id+":"+l.id,t=gxNorm(l.tag);
-    if(x.roster.some(function(r){return r.fromLot===key||(l.fromRoster&&r.id===l.fromRoster)||(t&&r.year===y&&(gxNorm(r.farmTag)===t||gxNorm(r.scrapieTag)===t))}))return;
+    var r=x.roster.filter(function(z){return z.fromLot===key})[0]||(l.fromRoster?x.roster.filter(function(z){return z.id===l.fromRoster})[0]:null)||x.roster.filter(function(z){return z._lkLot===key})[0];
+    if(!r&&t)r=x.roster.filter(function(z){return!z.fromLot&&!z._lkLot&&z.year===y&&(gxNorm(z.farmTag)===t||gxNorm(z.scrapieTag)===t)})[0];
+    if(r){var ch=0;if(r.fromLot!==key&&r._lkLot!==key){r._lkLot=key;ch=1}
+      var k=r._lk;
+      if(k&&k.s&&k.r){OF_LK.forEach(function(p){var a=ofLkV(l[p[1]]),b=ofLkV(r[p[0]]);
+          if(a!==ofLkV(k.s[p[1]])){if(a!==b){r[p[0]]=l[p[1]]||"";ch=1}}
+          else if(b!==ofLkV(k.r[p[0]])){if(a!==b){l[p[1]]=r[p[0]]||"";ch=1}}});
+        y=ofLotYear(s,l)||y;
+        if(y!==k.s.year&&r.year!==y){r.year=y;ch=1}}
+      if(r.year&&x.years.indexOf(r.year)<0)x.years.push(r.year);
+      var ns=ofLkSnap(l,r,y);if(JSON.stringify(ns)!==JSON.stringify(k||null)){r._lk=ns;ch=1}
+      if(ch)added++;return}
+    if(t&&x.roster.some(function(z){return z.year===y&&(gxNorm(z.farmTag)===t||gxNorm(z.scrapieTag)===t)}))return;
     var note=l.comments||"";
-    x.roster.push({id:Nr(),year:y,farmTag:l.tag||"",scrapieTag:"",sex:l.sex||"",breed:l.breed||"",sire:l.sire||"",dam:l.damTag||"",showmen:(l.showmen||[]).slice(),notes:note,fromLot:key,soldTo:l.soldTo||""});
+    var nr={id:Nr(),year:y,farmTag:l.tag||"",scrapieTag:"",sex:l.sex||"",breed:l.breed||"",sire:l.sire||"",dam:l.damTag||"",showmen:(l.showmen||[]).slice(),notes:note,fromLot:key,soldTo:l.soldTo||""};
+    nr._lk=ofLkSnap(l,nr,y);x.roster.push(nr);
     if(x.years.indexOf(y)<0)x.years.push(y);added++})});return added}
 function ofNeedsRoster(x){var c=JSON.parse(JSON.stringify(x));return ofSalesToRoster(c)>0}
 function ofUpd(arr,item){var i=-1;arr.forEach(function(x,j){if(x.id===item.id)i=j});if(i<0)arr.push(item);else arr[i]=item;return arr}
